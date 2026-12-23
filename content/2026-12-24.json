@@ -1,26 +1,4 @@
 {
-  "slides": [
-    {
-      "eyebrow": "NEW YEAR 2027 COCKTAIL TISSUES",
-      "headline": "Mumbai, meet your midnight table.",
-      "body": "Gateway-inspired artwork, colourful 2027 numerals and fireworks bring Mumbai to the table."
-    },
-    {
-      "eyebrow": "MUMBAI SKYLINE",
-      "headline": "Pick the print that fits your party.",
-      "body": "Watrmark Mumbai Skyline cocktail tissues add a festive detail beside drinks, snacks or desserts."
-    },
-    {
-      "eyebrow": "A SIMPLE TABLE STYLING IDEA",
-      "headline": "Give the details a place.",
-      "body": "Keep a small stack beside your drinks or snack station. Let guests pick one up as they serve themselves."
-    },
-    {
-      "eyebrow": "BUY NOW ON AMAZON",
-      "headline": "Shop Mumbai Skyline.",
-      "body": "Copy the Amazon link in this caption to view the product. Check current availability and delivery for your PIN code."
-    }
-  ],
   "caption": "Bring the city into your New Year party setup with Mumbai Skyline cocktail tissues.\n\nGateway-inspired artwork, colourful 2027 numerals and fireworks bring Mumbai to the table.\n\nBuy now on Amazon — Mumbai Skyline:\nhttps://www.amazon.in/dp/B0HWM53XMB\n\nCopy the link above to shop. Check Amazon for current price, stock and delivery to your PIN code. Save this for your party planning or share it with your host.",
   "hashtags": [
     "#HappyNewYear2027",
@@ -28,5 +6,22 @@
     "#PartyTable",
     "#NewYearParty",
     "#Watrmark"
+  ],
+  "photos": [
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/71fMZ3O3xjL.jpg",
+      "sha256": "43360f35844ca0a9508527412533a3627fc3112b59e10e8321fe369ed198a76c",
+      "alt": "Watrmark Mumbai Skyline Happy New Year 2027 cocktail tissue napkin — front product view"
+    },
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/71KbW2BSLHL.jpg",
+      "sha256": "011eb1c4fc15929feb853ed8dffb7e35a1be506807a8cb1a48f8601d30979d2d",
+      "alt": "Watrmark Mumbai Skyline Happy New Year 2027 cocktail tissue napkin — on a party drinks table"
+    },
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/815-Ooi+CzL.jpg",
+      "sha256": "1a5f80d26aded2ed848a73e91b5deb0cc003ededb64ba6d95115d7e34d80268d",
+      "alt": "Watrmark Mumbai Skyline Happy New Year 2027 cocktail tissue napkin — on a gold-rimmed plate"
+    }
   ]
 }

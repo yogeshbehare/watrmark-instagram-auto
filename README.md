@@ -72,3 +72,21 @@ Tests block real Requests calls and simulate account discovery, single-image and
 carousel publishing, retry protection, invalid content, and sanitized failures.
 On macOS, optional test fonts can be placed in `../fonts/` using those filenames.
 No test contacts Meta, pushes Git, or reads real credentials.
+
+
+## Existing product photo posts
+
+The six New Year posts dated 24–29 December use `photos` instead of `slides`:
+three approved listing JPEGs for each design, with its matching Amazon link.
+Photos are downloaded only from Watrmark's approved listing-gallery path,
+verified against the reviewed SHA-256 and Instagram JPEG limits, then saved
+unchanged to the existing public/day media path. No cropping, text overlay,
+new illustration or synthetic scene is added. An unavailable or changed photo
+blocks that day's attempt rather than substituting a text card.
+
+Each photo entry contains `url`, `sha256`, and descriptive `alt` text. A post
+must have exactly one of `photos` or `slides`. Photo posts send alt text to
+Meta. The publisher does not automatically apply its generated-card flag to
+existing listing photographs; it makes no claim about their original creation.
+Nine offline tests and a separate preparation check of all 18 actual listing
+JPEGs passed. No live posting test or manual dispatch was performed.

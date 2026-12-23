@@ -1,5 +1,8 @@
 """Render a dated Watrmark post and publish it through Meta's Instagram API."""
 import json
+import hashlib
+from io import BytesIO
+from urllib.parse import urlsplit
 import os
 import re
 import sys
@@ -40,20 +43,75 @@ def load_content(day):
     post = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(post, dict):
         raise ValueError("Post must be an object")
-    slides = post.get("slides")
-    if not isinstance(slides, list) or not 1 <= len(slides) <= 10:
-        raise ValueError("Post needs 1–10 slides")
-    for slide in slides:
-        if not isinstance(slide, dict) or not all(isinstance(slide.get(k), str) and slide[k].strip() for k in ("eyebrow", "headline", "body")):
-            raise ValueError("Each slide needs eyebrow, headline, body text")
-        if any(len(slide[k]) > limit for k, limit in (("eyebrow", 55), ("headline", 105), ("body", 190))):
-            raise ValueError("Slide text is too long")
+    if ("photos" in post) == ("slides" in post):
+        raise ValueError("Use exactly one of photos or slides")
+    if "photos" in post:
+        photos = post["photos"]
+        if not isinstance(photos, list) or not 1 <= len(photos) <= 10:
+            raise ValueError("Post needs 1–10 photos")
+        for photo in photos:
+            if not isinstance(photo, dict):
+                raise ValueError("Photo must be an object")
+            validate_photo(photo)
+    else:
+        slides = post.get("slides")
+        if not isinstance(slides, list) or not 1 <= len(slides) <= 10:
+            raise ValueError("Post needs 1–10 slides")
+        for slide in slides:
+            if not isinstance(slide, dict) or not all(isinstance(slide.get(k), str) and slide[k].strip() for k in ("eyebrow", "headline", "body")):
+                raise ValueError("Each slide needs eyebrow, headline, body text")
+            if any(len(slide[k]) > limit for k, limit in (("eyebrow", 55), ("headline", 105), ("body", 190))):
+                raise ValueError("Slide text is too long")
     if not isinstance(post.get("caption"), str) or not post["caption"].strip() or "#" in post["caption"] or len(post["caption"]) > 1300:
         raise ValueError("Caption is missing or too long")
     tags = post.get("hashtags", [])
     if not isinstance(tags, list) or len(tags) > 5 or any(not isinstance(t, str) or not re.fullmatch(r"#[A-Za-z0-9_]+", t) for t in tags):
         raise ValueError("Use at most five valid hashtags")
     return post
+
+
+def media_items(post):
+    return post["photos"] if "photos" in post else post["slides"]
+
+
+def validate_photo(photo):
+    url = photo.get("url", "")
+    if not isinstance(url, str):
+        raise ValueError("Photo URL must be text")
+    parsed = urlsplit(url)
+    if (parsed.scheme != "https" or parsed.netloc != "watrmark.com"
+            or not re.fullmatch(r"/product-images/amazon-gallery/[A-Za-z0-9+_-]+\.jpg", parsed.path)
+            or parsed.query or parsed.fragment):
+        raise ValueError("Photo must be an approved Watrmark listing JPEG")
+    if not isinstance(photo.get("sha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", photo["sha256"]):
+        raise ValueError("Photo needs its reviewed SHA-256 checksum")
+    if not isinstance(photo.get("alt"), str) or not 1 <= len(photo["alt"].strip()) <= 1000:
+        raise ValueError("Photo needs descriptive alt text")
+
+
+def copy_photo(photo, dest):
+    """Snapshot the reviewed JPEG unchanged; never fall back to a text card."""
+    validate_photo(photo)
+    try:
+        with requests.get(photo["url"], timeout=30, allow_redirects=False, stream=True) as response:
+            if response.status_code != 200:
+                raise RuntimeError("Approved product photo is unavailable")
+            data = bytearray()
+            for chunk in response.iter_content(65536):
+                data.extend(chunk)
+                if len(data) > 8_000_000:
+                    raise ValueError("Product photo exceeds 8 MB")
+    except requests.RequestException:
+        raise RuntimeError("Product photo download failed") from None
+    if hashlib.sha256(data).hexdigest() != photo["sha256"]:
+        raise ValueError("Product photo changed; review the image before publishing")
+    with Image.open(BytesIO(data)) as image:
+        image.load()
+        width, height = image.size
+        if (image.format != "JPEG" or image.mode != "RGB" or not 320 <= width <= 1440
+                or not 0.8 <= width / height <= 1.91):
+            raise ValueError("Product photo is not an Instagram-compatible RGB JPEG")
+    dest.write_bytes(data)
 
 
 def line_wrap(draw, text, font, width):
@@ -171,13 +229,18 @@ def run_identity():
 def prepare(day, post):
     target = ROOT / "public" / day
     target.mkdir(parents=True, exist_ok=True)
-    for i, slide in enumerate(post["slides"], 1):
-        render(slide, i, len(post["slides"]), target / f"{i:02}.jpg")
+    items = media_items(post)
+    for i, item in enumerate(items, 1):
+        dest = target / f"{i:02}.jpg"
+        if "photos" in post:
+            copy_photo(item, dest)
+        else:
+            render(item, i, len(items), dest)
     account_id(access_token())
     state = ROOT / "state"
     state.mkdir(exist_ok=True)
     (state / f"{day}.attempted.json").write_text(json.dumps({
-        "date": day, "run": run_identity(), "slide_count": len(post["slides"]),
+        "date": day, "run": run_identity(), "slide_count": len(media_items(post)),
         "warning": "An attempt was recorded before media creation. Verify Instagram before retrying."
     }, indent=2), encoding="utf-8")
 
@@ -191,24 +254,27 @@ def publish(day, post):
     ig_id = account_id(token)
     sha = os.environ["GITHUB_SHA_PUBLIC"]
     repo = os.environ["GITHUB_REPOSITORY"]
-    count = len(post["slides"])
+    count = len(media_items(post))
     children = []
     for i in range(1, count + 1):
         public_url = f"https://raw.githubusercontent.com/{repo}/{sha}/public/{day}/{i:02}.jpg"
         data = {"image_url": public_url}
+        if "photos" in post:
+            data["alt_text"] = post["photos"][i - 1]["alt"]
         if count > 1:
             data["is_carousel_item"] = "true"
         else:
             data["caption"] = caption(post)
-            data["is_ai_generated"] = "true"
+            if "slides" in post:
+                data["is_ai_generated"] = "true"
         item = graph("POST", f"{ig_id}/media", token, data=data)["id"]
         children.append(item)
         await_ready(item, token)
     if count > 1:
-        container = graph("POST", f"{ig_id}/media", token, data={
-            "media_type": "CAROUSEL", "children": ",".join(children),
-            "caption": caption(post), "is_ai_generated": "true"
-        })["id"]
+        data = {"media_type": "CAROUSEL", "children": ",".join(children), "caption": caption(post)}
+        if "slides" in post:
+            data["is_ai_generated"] = "true"
+        container = graph("POST", f"{ig_id}/media", token, data=data)["id"]
         await_ready(container, token)
     else:
         container = children[0]
