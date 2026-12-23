@@ -19,8 +19,10 @@ GitHub account limits and the owner's existing ChatGPT access still apply.
   expiration shown as Never. Revocation can still invalidate it.
 - `INSTAGRAM_TOKEN_INITIAL`: saved in GitHub Actions secrets by the owner-authorized
   setup. Its value must never appear in files, logs, issues, PRs, or chat.
-- Publishing remains off until this change is installed and the repository
-  Actions variable `PUBLISH_ENABLED` is explicitly set to `true` after review.
+- Owner approved activation on 23 December. Unified Login changes are merged,
+  and repository Actions variable `PUBLISH_ENABLED=true` is saved. Workflow
+  enabled; first scheduled attempt is 24 December at 11:00 IST. No live post
+  or manual dispatch has run yet; delivery remains unverified.
 
 ## Meta connection
 
