@@ -12,7 +12,7 @@ allowance and account limits still apply.
 - Public repository and publisher workflow: installed.
 - Seven dated posts for 24–30 December 2026: installed.
 - Codex content task: active from 31 December at 9:00 AM IST.
-- Meta Instagram authorization and GitHub Actions secrets: still required.
+- Meta Instagram authorization and two GitHub Actions secrets: still required.
 
 ## What the owner needs to connect
 
@@ -31,11 +31,12 @@ allowance and account limits still apply.
    tokens, authorization codes or the app secret in chat.
 3. Set repository Actions permissions to allow workflow read/write. Under
    **Settings → Secrets and variables → Actions**, add:
-   `IG_USER_ID` = Instagram professional account ID;
-   `INSTAGRAM_TOKEN_INITIAL` = long-lived Instagram access token;
-   `TOKEN_ENCRYPTION_KEY` = a Fernet key. Generate one locally after
-   installing requirements with:
-   `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`.
+   `INSTAGRAM_TOKEN_INITIAL` = the 60-day token generated in Meta's Instagram
+   API dashboard; `TOKEN_ENCRYPTION_KEY` = a Fernet key. Generate the latter
+   locally on macOS with:
+   `openssl rand -base64 32 | tr '/+' '_-' | head -c 44; echo`.
+   The publisher reads the Instagram ID from Meta and checks that the
+   username is `watrmarkprintyourmark` before posting.
 4. The Codex task is already set to run at 9 AM IST from 31 December. It skips
    an existing day's file and creates `content/YYYY-MM-DD.json` on later
    dates. Review the first dated JSON and run the GitHub workflow manually
