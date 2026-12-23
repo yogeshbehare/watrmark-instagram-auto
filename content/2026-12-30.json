@@ -1,11 +1,37 @@
 {
   "slides": [
-    {"eyebrow": "HELLO 2027", "headline": "New year. New table ideas.", "body": "A small refresh can change how your guests remember the whole setting."},
-    {"eyebrow": "IDEA 01", "headline": "Update one signature detail.", "body": "Give your napkins a fresh message, colour or artwork for the new season."},
-    {"eyebrow": "IDEA 02", "headline": "Make it useful.", "body": "Bring function into the design with absorbent custom printed coasters."},
-    {"eyebrow": "IDEA 03", "headline": "Connect the pieces.", "body": "Let your printed items feel like they belong to the same brand."},
-    {"eyebrow": "PLAN AHEAD", "headline": "What will you refresh first?", "body": "Save these ideas and tell Watrmark what you want to print in 2027."}
+    {
+      "eyebrow": "HELLO 2027",
+      "headline": "New year. New table ideas.",
+      "body": "A small refresh can change how your guests remember the whole setting."
+    },
+    {
+      "eyebrow": "IDEA 01",
+      "headline": "Update one signature detail.",
+      "body": "Give your napkins a fresh message, colour or artwork for the new season."
+    },
+    {
+      "eyebrow": "IDEA 02",
+      "headline": "Make it useful.",
+      "body": "Bring function into the design with absorbent custom printed coasters."
+    },
+    {
+      "eyebrow": "IDEA 03",
+      "headline": "Connect the pieces.",
+      "body": "Let your printed items feel like they belong to the same brand."
+    },
+    {
+      "eyebrow": "PLAN AHEAD",
+      "headline": "What will you refresh first?",
+      "body": "Save these ideas and tell Watrmark what you want to print in 2027."
+    }
   ],
   "caption": "Planning a 2027 table or packaging refresh? Start with one detail guests handle: napkins, coasters or printed wrapping paper. Make it useful, recognisable and unmistakably yours. What will you update first?",
-  "hashtags": ["#NewYear2027", "#RestaurantBranding", "#CustomNapkins", "#PrintedCoasters", "#Watrmark"]
+  "hashtags": [
+    "#watrmark",
+    "#printyourmark",
+    "#NewYear2027",
+    "#RestaurantBranding",
+    "#CustomNapkins"
+  ]
 }

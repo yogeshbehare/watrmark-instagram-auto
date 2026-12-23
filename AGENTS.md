@@ -31,3 +31,5 @@ Maintain a free daily Watrmark feed post or carousel at 11:00 AM Asia/Kolkata. U
 Scheduled activation is complete. Check the first scheduled run and report actual publishing success or the exact blocker when asked. Keep the existing daily content automation. A read-only account/token check is distinct from a live posting test; report verification limits honestly.
 
 The owner explicitly requested replacing all six New Year text-card posts with existing product photos and matching Amazon Buy Now links. The photo lists are reviewed and pinned to source checksums. Keep six unique designs on 24–29 December at 11:00 IST; do not add repeats or dispatch an extra post.
+
+Caption rule requested by owner: natural search-relevant product wording in the opening sentence, distinct design/occasion context, matching Amazon CTA, and mandatory lowercase #watrmark and #printyourmark on every post plus up to three relevant hashtags (five total). Apply to queued and future content; do not promise rankings.

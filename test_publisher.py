@@ -124,6 +124,20 @@ class PublisherTests(unittest.TestCase):
     def test_text_cards_still_publish(self): self.simulate('2026-12-30')
     def test_carousel(self): self.simulate('2026-12-24')
 
+    def test_brand_hashtags_are_added_and_normalized(self):
+        post = p.load_content('2026-12-24')
+        with patch.object(p, 'ROOT', self.temp):
+            (self.temp / 'content').mkdir()
+            for tags in [[], ['#NewYearNapkins'], ['#Watrmark', '#PrintYourMark', '#CocktailNapkins']]:
+                post['hashtags'] = tags
+                (self.temp / 'content' / '2026-12-24.json').write_text(json.dumps(post))
+                loaded = p.load_content('2026-12-24')
+                self.assertEqual(loaded['hashtags'][:2], ['#watrmark', '#printyourmark'])
+                self.assertLessEqual(len(loaded['hashtags']), 5)
+                for tag in tags:
+                    if tag.lower() not in ['#watrmark', '#printyourmark']:
+                        self.assertIn(tag, loaded['hashtags'])
+
     def test_invalid_content(self):
         with patch.object(p, 'ROOT', self.temp):
             (self.temp/'content').mkdir()

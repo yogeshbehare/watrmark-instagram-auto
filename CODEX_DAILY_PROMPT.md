@@ -33,3 +33,18 @@ the schedule, edit the cron expression in .github/workflows/daily-post.yml.
 
 ## Current campaign limit
 The owner limited the New Year cocktail-tissue campaign to six unique posts, one design each on 24–29 December 2026. Do not repeat these six product promotions after 29 December. Resume the normal varied product rotation from 30 December; preserve any existing dated content.
+
+
+## Caption search relevance and mandatory brand hashtags
+For every future post, place a clear, relevant product or topic phrase naturally
+in the opening sentence. Include the featured design, occasion and a few useful
+related search terms in readable copy. Use accurate product attributes only;
+never stuff synonyms or unrelated locations, invent keyword search volumes,
+or promise search rankings, reach or sales. Keep captions distinct between posts.
+Preserve the matching Amazon product URL and a clear Buy now CTA when available;
+do not claim caption links are clickable or say link in bio unless verified.
+Every post must include exactly spelled lowercase #watrmark and #printyourmark,
+plus up to three specific product/occasion hashtags, at most five total. Store
+all hashtags in the hashtags array; the publisher appends them after contacts.
+Photo alt text must describe the visible image for accessibility, without
+keyword stuffing. Preserve existing reviewed photo URLs and checksums.

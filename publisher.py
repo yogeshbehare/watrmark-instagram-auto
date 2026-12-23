@@ -67,6 +67,9 @@ def load_content(day):
     tags = post.get("hashtags", [])
     if not isinstance(tags, list) or len(tags) > 5 or any(not isinstance(t, str) or not re.fullmatch(r"#[A-Za-z0-9_]+", t) for t in tags):
         raise ValueError("Use at most five valid hashtags")
+    branded_tags = ["#watrmark", "#printyourmark"]
+    relevant = [tag for tag in tags if tag.lower() not in branded_tags]
+    post["hashtags"] = branded_tags + relevant[:3]
     return post
 
 
