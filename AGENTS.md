@@ -9,7 +9,7 @@ Maintain a free daily Watrmark feed post or carousel at 11:00 AM Asia/Kolkata. U
 - Watrmark Daily Publisher exists, tester invitation is accepted, and Unified Login authorization completed. Account: @watrmarkprintyourmark, ID 17841478004134304.
 - The owner authorized saving the generated token directly in repository Actions secret INSTAGRAM_TOKEN_INITIAL. It has been saved; never reveal it.
 - Unified Login uses graph.facebook.com and me/assigned_instagram_accounts, not the former graph.instagram.com login or refresh endpoint.
-- Publishing requires the repository variable PUBLISH_ENABLED=true. Keep it off until the owner approves live activation after review. Do not trigger a live run without approval.
+- Owner approved merging and scheduled activation on 23 December after reviewing the prepared week. PR #1 is merged, PUBLISH_ENABLED=true is saved, and the workflow is enabled. First scheduled attempt: 24 December at 11:00 IST. No live post has run yet; do not dispatch an extra manual post without authorization.
 - TOKEN_ENCRYPTION_KEY and token.enc are obsolete; the system-user token stays only in GitHub Actions secrets.
 
 ## Project map
@@ -28,4 +28,4 @@ Maintain a free daily Watrmark feed post or carousel at 11:00 AM Asia/Kolkata. U
 - Review changes and validate rendering/content locally without calling the live publishing API. Report the exact blocker if Meta authentication or GitHub secret entry requires the owner's action. Never ask the owner to paste secrets into chat.
 
 ## Next task
-Review the Unified Login changes and verify GitHub has the updated code. Ask for live activation only after offline checks pass and the owner can review the upcoming content. Keep the existing daily content automation. A read-only account/token check is distinct from a live posting test; report verification limits honestly.
+Scheduled activation is complete. Check the first scheduled run and report actual publishing success or the exact blocker when asked. Keep the existing daily content automation. A read-only account/token check is distinct from a live posting test; report verification limits honestly.
