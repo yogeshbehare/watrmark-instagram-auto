@@ -40,3 +40,7 @@ policy review section of CODEX_DAILY_PROMPT.md. Use verified claims, clear buyin
 links and natural relevant hashtags. Do not claim Meta pre-approval, guaranteed
 policy acceptance, rankings or reach. Keep both required brand hashtags. No
 paid promotion or ad spend is authorized by this caption wording requirement.
+
+
+## Respectful language — standing owner requirement
+All public captions, hashtags, alt text, on-image wording and video scripts must use clean, respectful, inclusive language. Never use profanity, slurs, insults, sexual innuendo, degrading jokes, stereotypes, or mockery of religious beliefs, traditions, caste, ethnicity, nationality, gender, disability or other identities. Keep content focused on Watrmark products, practical styling and warm celebration. Do not use political or religious controversy as an engagement hook, imply one belief or community is superior, or disparage people or competitors. Mention cultural or religious occasions only with neutral, respectful and factually accurate wording. Review context, double meanings, slang, humour and translations before queueing. If a phrase may reasonably offend or its cultural meaning is uncertain, rewrite it neutrally or omit it; skip and report if the uncertainty cannot be resolved. This review applies alongside the Meta policy rules and mandatory brand hashtags, and is not a guarantee that every audience member will react identically.
