@@ -1,0 +1,70 @@
+name: Watrmark Instagram daily post
+on:
+  schedule:
+    # 11:00 IST. GitHub's scheduled runs can be delayed.
+    - cron: '30 5 * * *'
+  workflow_dispatch:
+    inputs:
+      post_date:
+        description: 'Content date in YYYY-MM-DD (defaults to today in Asia/Kolkata)'
+        required: false
+permissions:
+  contents: write
+concurrency:
+  group: watrmark-instagram
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check Meta configuration
+        id: config
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
+          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
+        run: |
+          if [ -n "$IG_USER_ID" ] && [ -n "$INSTAGRAM_TOKEN_INITIAL" ] && [ -n "$TOKEN_ENCRYPTION_KEY" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Meta credentials are missing; no publishing attempted."
+          fi
+      - run: pip install -r requirements.txt
+      - name: Prepare token and post
+        id: prepare
+        if: steps.config.outputs.ready == 'true'
+        env:
+          INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
+          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
+          POST_DATE: ${{ inputs.post_date }}
+        run: python publisher.py prepare
+      - name: Save images and attempt marker before publishing
+        if: steps.prepare.outputs.should_post == 'true'
+        run: |
+          git config user.name 'watrmark-publisher'
+          git config user.email 'publisher@users.noreply.github.com'
+          git add public state token.enc
+          git commit -m "Prepare Instagram post $(date -u +%F)"
+          git push
+          echo "GITHUB_SHA_PUBLIC=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Publish to Instagram
+        if: steps.prepare.outputs.should_post == 'true'
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
+          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
+          POST_DATE: ${{ inputs.post_date }}
+        run: python publisher.py publish
+      - name: Record published media
+        if: steps.prepare.outputs.should_post == 'true'
+        run: |
+          git add state
+          git commit -m "Record Instagram post $(date -u +%F)"
+          git push

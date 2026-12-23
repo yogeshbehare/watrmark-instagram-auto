@@ -43,7 +43,7 @@ allowance and account limits still apply.
 ## How it works
 
 - GitHub Actions runs at **11:00 AM IST**, reads today's India date and skips
-  the run if no dated content file exists. The schedule can run late or be
+  the run if Meta credentials or a dated content file are missing. The schedule can run late or be
   dropped by GitHub; check Actions if a post is missing.
 - The script creates 1080 × 1350 JPEGs with no copied customer imagery or
   recreated Watrmark logo. Captions append the verified Watrmark phone,
