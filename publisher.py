@@ -138,6 +138,21 @@ def graph(method, path, token, **kwargs):
     return response.json()
 
 
+def account_id(token):
+    result = graph("GET", "me", token, params={"fields": "user_id,username"})
+    account = result.get("data", [result])
+    account = account[0] if isinstance(account, list) and account else account
+    if not isinstance(account, dict):
+        raise RuntimeError("Could not read Instagram account details")
+    username = str(account.get("username", "")).lower().lstrip("@")
+    if username != "watrmarkprintyourmark":
+        raise RuntimeError("Connected Instagram account is not @watrmarkprintyourmark; no post made")
+    ig_id = str(account.get("user_id", ""))
+    if not ig_id.isdigit():
+        raise RuntimeError("Instagram professional account ID was not returned")
+    return ig_id
+
+
 def await_ready(container, token):
     for _ in range(5):
         result = graph("GET", container, token, params={"fields": "status_code"})
@@ -150,7 +165,7 @@ def await_ready(container, token):
 
 
 def prepare(day, post):
-    token_store()
+    account_id(token_store())
     target = ROOT / "public" / day
     target.mkdir(parents=True, exist_ok=True)
     for i, slide in enumerate(post["slides"], 1):
@@ -165,7 +180,7 @@ def prepare(day, post):
 
 def publish(day, post):
     token = token_store()
-    ig_id = os.environ["IG_USER_ID"]
+    ig_id = account_id(token)
     sha = os.environ["GITHUB_SHA_PUBLIC"]
     repo = os.environ["GITHUB_REPOSITORY"]
     count = len(post["slides"])
