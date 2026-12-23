@@ -48,3 +48,30 @@ plus up to three specific product/occasion hashtags, at most five total. Store
 all hashtags in the hashtags array; the publisher appends them after contacts.
 Photo alt text must describe the visible image for accessibility, without
 keyword stuffing. Preserve existing reviewed photo URLs and checksums.
+
+## Mandatory Meta policy review before saving captions
+Write truthful, respectful product copy consistent with the applicable current
+Instagram/Meta Community Standards and spam policies. Review official policy
+sources when a topic raises uncertainty; record the blocker and skip content
+whose compliance cannot be established. This is an editorial check, not a
+claim that Meta has pre-approved the text or will distribute it.
+- Use only supported product facts and design descriptions. Do not invent
+  discounts, scarcity, delivery dates, certifications, endorsements, safety or
+  environmental claims, or promises of sales, rankings or reach.
+- Keep buying links accurate and relevant to the pictured product. Do not use
+  deceptive destinations, misleading urgency or bait-and-switch claims.
+- Avoid manipulative engagement bait, artificial engagement offers, irrelevant
+  hashtags, repetitive spam copy, discriminatory or abusive language, sexual
+  content, and promotion of prohibited goods. Ordinary accurate Buy now and
+  relevant product hashtags are permitted editorial choices, subject to policy.
+- Check rights and context for claims about people, brands and customer work.
+  Never describe existing listing mockups as verified camera-shot photographs
+  unless their provenance is established.
+- Keep #watrmark and #printyourmark plus up to three relevant hashtags. Preserve
+  the approved photos, scheduled dates and matching Amazon links.
+- If any post is later boosted or used as a paid ad, separately review Meta's
+  Advertising Standards before that action; ordinary posting approval does not
+  authorize advertising spend.
+Sources: https://transparency.meta.com/policies/community-standards/
+https://transparency.meta.com/policies/community-standards/spam/
+https://transparency.meta.com/policies/ad-standards/

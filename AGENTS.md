@@ -33,3 +33,10 @@ Scheduled activation is complete. Check the first scheduled run and report actua
 The owner explicitly requested replacing all six New Year text-card posts with existing product photos and matching Amazon Buy Now links. The photo lists are reviewed and pinned to source checksums. Keep six unique designs on 24–29 December at 11:00 IST; do not add repeats or dispatch an extra post.
 
 Caption rule requested by owner: natural search-relevant product wording in the opening sentence, distinct design/occasion context, matching Amazon CTA, and mandatory lowercase #watrmark and #printyourmark on every post plus up to three relevant hashtags (five total). Apply to queued and future content; do not promise rankings.
+
+Standing owner requirement: always review caption wording against applicable
+current Meta/Instagram policies before queueing it. Follow the mandatory Meta
+policy review section of CODEX_DAILY_PROMPT.md. Use verified claims, clear buying
+links and natural relevant hashtags. Do not claim Meta pre-approval, guaranteed
+policy acceptance, rankings or reach. Keep both required brand hashtags. No
+paid promotion or ad spend is authorized by this caption wording requirement.
