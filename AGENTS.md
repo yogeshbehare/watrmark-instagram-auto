@@ -5,7 +5,7 @@ Maintain a free daily Watrmark feed post or carousel at 11:00 AM Asia/Kolkata. U
 
 ## Current state (23 December 2026)
 - Keep the free 11:00 AM Asia/Kolkata schedule and existing 09:00 daily content automation, active from 31 December. Do not create a duplicate.
-- Owner requested New Year cocktail-tissue posts with Amazon Buy Now links from 24 December. Nine dated posts through 1 January are preloaded (30 slides); resume the normal topic rotation on 2 January. The daily content automation must skip existing dated files. Product links were matched to the six live Watrmark New Year product pages.
+- Owner requested New Year cocktail-tissue posts with Amazon Buy Now links from 24 December. Only six unique New Year product posts are queued for 24–29 December, one design per day, with no repeated product promotion. Normal topic rotation resumes 30 December. The daily content automation must skip existing dated files. Product links were matched to the six live Watrmark New Year product pages.
 - Watrmark Daily Publisher exists, tester invitation is accepted, and Unified Login authorization completed. Account: @watrmarkprintyourmark, ID 17841478004134304.
 - The owner authorized saving the generated token directly in repository Actions secret INSTAGRAM_TOKEN_INITIAL. It has been saved; never reveal it.
 - Unified Login uses graph.facebook.com and me/assigned_instagram_accounts, not the former graph.instagram.com login or refresh endpoint.

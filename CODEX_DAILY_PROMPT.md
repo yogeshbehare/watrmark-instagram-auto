@@ -30,3 +30,6 @@ Replace OWNER/REPO below with the actual public repository. Do not create a seco
 
 The GitHub Actions job publishes only when the dated file exists. To change
 the schedule, edit the cron expression in .github/workflows/daily-post.yml.
+
+## Current campaign limit
+The owner limited the New Year cocktail-tissue campaign to six unique posts, one design each on 24–29 December 2026. Do not repeat these six product promotions after 29 December. Resume the normal varied product rotation from 30 December; preserve any existing dated content.
