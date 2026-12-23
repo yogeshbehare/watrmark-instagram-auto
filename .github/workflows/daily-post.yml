@@ -15,6 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   post:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,21 +28,21 @@ jobs:
         id: config
         env:
           INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
-          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
+          PUBLISH_ENABLED: ${{ vars.PUBLISH_ENABLED }}
         run: |
-          if [ -n "$INSTAGRAM_TOKEN_INITIAL" ] && [ -n "$TOKEN_ENCRYPTION_KEY" ]; then
+          if [ -n "$INSTAGRAM_TOKEN_INITIAL" ] && [ "$PUBLISH_ENABLED" = "true" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "Meta credentials are missing; no publishing attempted."
+            echo "Token missing or publishing switch is off; no publishing attempted."
           fi
       - run: pip install -r requirements.txt
+      - run: python -B -m unittest -v
       - name: Prepare token and post
         id: prepare
         if: steps.config.outputs.ready == 'true'
         env:
           INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
-          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
           POST_DATE: ${{ inputs.post_date }}
         run: python publisher.py prepare
       - name: Save images and attempt marker before publishing
@@ -49,7 +50,7 @@ jobs:
         run: |
           git config user.name 'watrmark-publisher'
           git config user.email 'publisher@users.noreply.github.com'
-          git add public state token.enc
+          git add public state
           git commit -m "Prepare Instagram post $(date -u +%F)"
           git push
           echo "GITHUB_SHA_PUBLIC=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
@@ -57,8 +58,7 @@ jobs:
         if: steps.prepare.outputs.should_post == 'true'
         env:
           INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
-          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
-          POST_DATE: ${{ inputs.post_date }}
+          POST_DATE: ${{ steps.prepare.outputs.post_date }}
         run: python publisher.py publish
       - name: Record published media
         if: steps.prepare.outputs.should_post == 'true'

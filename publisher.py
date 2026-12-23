@@ -4,16 +4,15 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
-from cryptography.fernet import Fernet
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent
-API = "https://graph.instagram.com/v27.0"
+API = "https://graph.facebook.com/v27.0"
 INDIA = ZoneInfo("Asia/Kolkata")
 PALETTES = [
     ("#F5F1E8", "#142F32", "#E26A46"),
@@ -39,18 +38,20 @@ def load_content(day):
         print(f"No reviewed content for {day}; skipping safely.")
         return None
     post = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(post, dict):
+        raise ValueError("Post must be an object")
     slides = post.get("slides")
     if not isinstance(slides, list) or not 1 <= len(slides) <= 10:
         raise ValueError("Post needs 1–10 slides")
     for slide in slides:
-        if not all(isinstance(slide.get(k), str) for k in ("eyebrow", "headline", "body")):
+        if not isinstance(slide, dict) or not all(isinstance(slide.get(k), str) and slide[k].strip() for k in ("eyebrow", "headline", "body")):
             raise ValueError("Each slide needs eyebrow, headline, body text")
         if any(len(slide[k]) > limit for k, limit in (("eyebrow", 55), ("headline", 105), ("body", 190))):
             raise ValueError("Slide text is too long")
-    if not isinstance(post.get("caption"), str) or len(post["caption"]) > 1300:
+    if not isinstance(post.get("caption"), str) or not post["caption"].strip() or "#" in post["caption"] or len(post["caption"]) > 1300:
         raise ValueError("Caption is missing or too long")
     tags = post.get("hashtags", [])
-    if not isinstance(tags, list) or len(tags) > 5 or any(not re.fullmatch(r"#[A-Za-z0-9_]+", t) for t in tags):
+    if not isinstance(tags, list) or len(tags) > 5 or any(not isinstance(t, str) or not re.fullmatch(r"#[A-Za-z0-9_]+", t) for t in tags):
         raise ValueError("Use at most five valid hashtags")
     return post
 
@@ -61,6 +62,8 @@ def line_wrap(draw, text, font, width):
         words = paragraph.split()
         line = ""
         for word in words:
+            if draw.textlength(word, font=font) > width:
+                raise ValueError("Word is too wide for card")
             candidate = f"{line} {word}".strip()
             if draw.textbbox((0, 0), candidate, font=font)[2] <= width:
                 line = candidate
@@ -80,7 +83,11 @@ def render(slide, index, total, dest):
     d.ellipse((810, -115, 1180, 255), fill=accent)
     d.ellipse((-120, 1120, 180, 1420), outline=accent, width=13)
     d.rectangle((102, 286, 219, 300), fill=accent)
-    d.text((102, 135), slide["eyebrow"].upper(), font=ImageFont.truetype(FONT_BOLD, 27), fill=ink)
+    label = slide["eyebrow"].upper()
+    label_font = ImageFont.truetype(FONT_BOLD, 27)
+    if len(label.splitlines()) != 1 or d.textlength(label, font=label_font) > 690:
+        raise ValueError("Eyebrow does not fit")
+    d.text((102, 135), label, font=label_font, fill=ink)
     title_font = ImageFont.truetype(FONT_BOLD, 66)
     title_lines = line_wrap(d, slide["headline"], title_font, 840)
     if len(title_lines) > 6:
@@ -111,75 +118,76 @@ def caption(post):
     return value
 
 
-def token_store():
-    key = os.environ["TOKEN_ENCRYPTION_KEY"]
-    f = Fernet(key.encode("ascii"))
-    path = ROOT / "token.enc"
-    if path.exists():
-        data = json.loads(f.decrypt(path.read_bytes()).decode("utf-8"))
-    else:
-        data = {"token": os.environ["INSTAGRAM_TOKEN_INITIAL"], "refreshed_at": datetime.now(ZoneInfo("UTC")).isoformat()}
-    if datetime.now(ZoneInfo("UTC")) - datetime.fromisoformat(data["refreshed_at"]) > timedelta(days=7):
-        response = requests.get("https://graph.instagram.com/refresh_access_token",
-            params={"grant_type": "ig_refresh_token", "access_token": data["token"]}, timeout=30)
-        if not response.ok:
-            raise RuntimeError(f"Instagram token refresh returned HTTP {response.status_code}")
-        data = {"token": response.json()["access_token"], "refreshed_at": datetime.now(ZoneInfo("UTC")).isoformat()}
-    path.write_bytes(f.encrypt(json.dumps(data).encode("utf-8")))
-    return data["token"]
+def access_token():
+    # Unified Login SUAT stays in Actions secrets, never in public repository state.
+    token = os.environ["INSTAGRAM_TOKEN_INITIAL"].strip()
+    if not token:
+        raise RuntimeError("Instagram token is missing")
+    return token
 
 
 def graph(method, path, token, **kwargs):
-    response = requests.request(method, f"{API}/{path}", headers={"Authorization": f"Bearer {token}"},
-                                timeout=50, **kwargs)
-    if not response.ok:
-        # Meta's response can echo request details; do not leak credentials to job logs.
-        raise RuntimeError(f"Instagram API returned HTTP {response.status_code} at {path.split('/')[0]}")
-    return response.json()
+    try:
+        response = requests.request(
+            method, f"{API}/{path}", headers={"Authorization": f"Bearer {token}"},
+            timeout=50, allow_redirects=False, **kwargs)
+        if not 200 <= response.status_code < 300:
+            raise RuntimeError(f"Instagram API returned HTTP {response.status_code}")
+        return response.json()
+    except (requests.RequestException, ValueError):
+        raise RuntimeError("Instagram request failed; reconnect if authorization expired") from None
 
 
 def account_id(token):
-    result = graph("GET", "me", token, params={"fields": "user_id,username"})
-    account = result.get("data", [result])
-    account = account[0] if isinstance(account, list) and account else account
-    if not isinstance(account, dict):
-        raise RuntimeError("Could not read Instagram account details")
-    username = str(account.get("username", "")).lower().lstrip("@")
-    if username != "watrmarkprintyourmark":
-        raise RuntimeError("Connected Instagram account is not @watrmarkprintyourmark; no post made")
-    ig_id = str(account.get("user_id", ""))
-    if not ig_id.isdigit():
-        raise RuntimeError("Instagram professional account ID was not returned")
+    result = graph("GET", "me/assigned_instagram_accounts", token,
+                   params={"fields": "id,username", "limit": 100})
+    accounts = result.get("data", [])
+    matches = [a for a in accounts if isinstance(a, dict)
+               and str(a.get("username", "")).lower().lstrip("@") == "watrmarkprintyourmark"]
+    if len(matches) != 1:
+        raise RuntimeError("Expected one authorized @watrmarkprintyourmark account; no post made")
+    ig_id = str(matches[0].get("id", ""))
+    if ig_id != "17841478004134304":
+        raise RuntimeError("Instagram account ID does not match Watrmark; no post made")
     return ig_id
 
 
 def await_ready(container, token):
-    for _ in range(5):
+    for poll in range(6):
         result = graph("GET", container, token, params={"fields": "status_code"})
         if result.get("status_code") == "FINISHED":
             return
         if result.get("status_code") in ("ERROR", "EXPIRED"):
             raise RuntimeError(f"Media container status: {result['status_code']}")
-        time.sleep(60)
+        if poll < 5:
+            time.sleep(60)
     raise RuntimeError("Media container did not become ready within five minutes")
 
 
+def run_identity():
+    return os.environ["GITHUB_RUN_ID"] + ":" + os.environ["GITHUB_RUN_ATTEMPT"]
+
+
 def prepare(day, post):
-    account_id(token_store())
     target = ROOT / "public" / day
     target.mkdir(parents=True, exist_ok=True)
     for i, slide in enumerate(post["slides"], 1):
         render(slide, i, len(post["slides"]), target / f"{i:02}.jpg")
+    account_id(access_token())
     state = ROOT / "state"
     state.mkdir(exist_ok=True)
     (state / f"{day}.attempted.json").write_text(json.dumps({
-        "date": day, "slide_count": len(post["slides"]),
-        "warning": "An attempt was recorded before API calls. Verify Instagram before retrying."
+        "date": day, "run": run_identity(), "slide_count": len(post["slides"]),
+        "warning": "An attempt was recorded before media creation. Verify Instagram before retrying."
     }, indent=2), encoding="utf-8")
 
 
 def publish(day, post):
-    token = token_store()
+    state = ROOT / "state"
+    marker = json.loads((state / f"{day}.attempted.json").read_text())
+    if marker.get("run") != run_identity() or (state / f"{day}.published.json").exists():
+        raise RuntimeError("Already published or attempt belongs to another run")
+    token = access_token()
     ig_id = account_id(token)
     sha = os.environ["GITHUB_SHA_PUBLIC"]
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -219,7 +227,7 @@ def main():
     post = load_content(day)
     attempted = ROOT / "state" / f"{day}.attempted.json"
     if command == "prepare":
-        should_post = post is not None and not attempted.exists()
+        should_post = post is not None and not attempted.exists() and not (ROOT / "state" / f"{day}.published.json").exists()
         if should_post:
             prepare(day, post)
         else:
@@ -227,6 +235,7 @@ def main():
         output = os.getenv("GITHUB_OUTPUT")
         if output:
             with open(output, "a", encoding="utf-8") as stream:
+                stream.write(f"post_date={day}\n")
                 stream.write(f"should_post={str(should_post).lower()}\n")
     else:
         if post is None or not attempted.exists():
