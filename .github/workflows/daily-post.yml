@@ -26,11 +26,10 @@ jobs:
       - name: Check Meta configuration
         id: config
         env:
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
           INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
           TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
         run: |
-          if [ -n "$IG_USER_ID" ] && [ -n "$INSTAGRAM_TOKEN_INITIAL" ] && [ -n "$TOKEN_ENCRYPTION_KEY" ]; then
+          if [ -n "$INSTAGRAM_TOKEN_INITIAL" ] && [ -n "$TOKEN_ENCRYPTION_KEY" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
@@ -57,7 +56,6 @@ jobs:
       - name: Publish to Instagram
         if: steps.prepare.outputs.should_post == 'true'
         env:
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
           INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
           TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
           POST_DATE: ${{ inputs.post_date }}
