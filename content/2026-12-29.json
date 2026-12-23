@@ -1,21 +1,4 @@
 {
-  "slides": [
-    {
-      "eyebrow": "NEW YEAR 2027 COCKTAIL TISSUES",
-      "headline": "Set the scene for the countdown.",
-      "body": "A clock tower, fireworks and a celebrating crowd capture the midnight mood."
-    },
-    {
-      "eyebrow": "MIDNIGHT CLOCK",
-      "headline": "Pick the print that fits your party.",
-      "body": "Watrmark Midnight Clock cocktail tissues add a festive detail beside drinks, snacks or desserts."
-    },
-    {
-      "eyebrow": "BUY NOW ON AMAZON",
-      "headline": "Shop Midnight Clock.",
-      "body": "Copy the Amazon link in this caption to view the product. Check current availability and delivery for your PIN code."
-    }
-  ],
   "caption": "Bring the countdown to the drinks station with Midnight Clock New Year 2027 cocktail tissues.\n\nA clock tower, fireworks and a celebrating crowd capture the midnight mood.\n\nBuy now on Amazon — Midnight Clock:\nhttps://www.amazon.in/dp/B0HWMD1LQ9\n\nCopy the link above to shop. Check Amazon for current price, stock and delivery to your PIN code. Save this for your party planning or share it with your host.",
   "hashtags": [
     "#HappyNewYear2027",
@@ -23,5 +6,22 @@
     "#PartyTable",
     "#NewYearParty",
     "#Watrmark"
+  ],
+  "photos": [
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/81ezPM0k4JL.jpg",
+      "sha256": "efa25170a98a2596250dd29cb2f5a4e56c90b1f6df19d793d803e11914ac96ea",
+      "alt": "Watrmark Midnight Clock Happy New Year 2027 cocktail tissue napkin — front product view"
+    },
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/81Q9-MnnuAL.jpg",
+      "sha256": "d9c18190ebc8a1137845a97a37a4e69ee8387fe568f05c0fd3ccb20fe99d4288",
+      "alt": "Watrmark Midnight Clock Happy New Year 2027 cocktail tissue napkin — on a party drinks table"
+    },
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/8182oN9X5JL.jpg",
+      "sha256": "c41806120b7781a85ce8dc97a354f3200f10da63bcab6a7eed4924883b3895ea",
+      "alt": "Watrmark Midnight Clock Happy New Year 2027 cocktail tissue napkin — on a gold-rimmed plate"
+    }
   ]
 }

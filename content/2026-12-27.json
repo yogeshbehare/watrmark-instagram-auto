@@ -1,26 +1,4 @@
 {
-  "slides": [
-    {
-      "eyebrow": "NEW YEAR 2027 COCKTAIL TISSUES",
-      "headline": "Tie your New Year table together.",
-      "body": "Red bows, pine branches and ornaments frame the 2027 design."
-    },
-    {
-      "eyebrow": "RED BOW AND ORNAMENTS",
-      "headline": "Pick the print that fits your party.",
-      "body": "Watrmark Red Bow and Ornaments cocktail tissues add a festive detail beside drinks, snacks or desserts."
-    },
-    {
-      "eyebrow": "A SIMPLE TABLE STYLING IDEA",
-      "headline": "Give the details a place.",
-      "body": "Keep a small stack beside your drinks or snack station. Let guests pick one up as they serve themselves."
-    },
-    {
-      "eyebrow": "BUY NOW ON AMAZON",
-      "headline": "Shop Red Bow and Ornaments.",
-      "body": "Copy the Amazon link in this caption to view the product. Check current availability and delivery for your PIN code."
-    }
-  ],
   "caption": "Red Bow and Ornaments cocktail tissues add a festive detail to your 2027 celebration.\n\nRed bows, pine branches and ornaments frame the 2027 design.\n\nBuy now on Amazon — Red Bow and Ornaments:\nhttps://www.amazon.in/dp/B0HWMD1BPW\n\nCopy the link above to shop. Check Amazon for current price, stock and delivery to your PIN code. Save this for your party planning or share it with your host.",
   "hashtags": [
     "#HappyNewYear2027",
@@ -28,5 +6,22 @@
     "#PartyTable",
     "#NewYearParty",
     "#Watrmark"
+  ],
+  "photos": [
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/812ZhTsyHaL.jpg",
+      "sha256": "0f270c18b63d45c19865a9fc5c2e898903239130826737e61d835b5b7c4eb894",
+      "alt": "Watrmark Red Bow and Ornaments Happy New Year 2027 cocktail tissue napkin — front product view"
+    },
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/818l+-XuRrL.jpg",
+      "sha256": "000b842488e216d289a14224a4c8cfd0bf702caba11c32792f572ffd97bec198",
+      "alt": "Watrmark Red Bow and Ornaments Happy New Year 2027 cocktail tissue napkin — on a party drinks table"
+    },
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/81M7gLJDwmL.jpg",
+      "sha256": "0ea5f7dd380293155c4cfdb62f4748b9cdc92759eb015e476f4309de7031763a",
+      "alt": "Watrmark Red Bow and Ornaments Happy New Year 2027 cocktail tissue napkin — on a gold-rimmed plate"
+    }
   ]
 }

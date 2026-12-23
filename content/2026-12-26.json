@@ -1,26 +1,4 @@
 {
-  "slides": [
-    {
-      "eyebrow": "NEW YEAR 2027 COCKTAIL TISSUES",
-      "headline": "A little disco for the drinks table.",
-      "body": "A pink bow, mirrored disco ball and gold 2027 lettering set a playful party mood."
-    },
-    {
-      "eyebrow": "PINK DISCO BALL",
-      "headline": "Pick the print that fits your party.",
-      "body": "Watrmark Pink Disco Ball cocktail tissues add a festive detail beside drinks, snacks or desserts."
-    },
-    {
-      "eyebrow": "A SIMPLE TABLE STYLING IDEA",
-      "headline": "Give the details a place.",
-      "body": "Keep a small stack beside your drinks or snack station. Let guests pick one up as they serve themselves."
-    },
-    {
-      "eyebrow": "BUY NOW ON AMAZON",
-      "headline": "Shop Pink Disco Ball.",
-      "body": "Copy the Amazon link in this caption to view the product. Check current availability and delivery for your PIN code."
-    }
-  ],
   "caption": "Planning a pink New Year party? Start with Pink Disco Ball cocktail tissues.\n\nA pink bow, mirrored disco ball and gold 2027 lettering set a playful party mood.\n\nBuy now on Amazon — Pink Disco Ball:\nhttps://www.amazon.in/dp/B0HWM52JL3\n\nCopy the link above to shop. Check Amazon for current price, stock and delivery to your PIN code. Save this for your party planning or share it with your host.",
   "hashtags": [
     "#HappyNewYear2027",
@@ -28,5 +6,22 @@
     "#PartyTable",
     "#NewYearParty",
     "#Watrmark"
+  ],
+  "photos": [
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/81HOJ8nlEkL.jpg",
+      "sha256": "eaf13c8b3f593c4b3604c8024a8906a660485497ffc2ad1a6d63ff9827e1ab98",
+      "alt": "Watrmark Pink Disco Ball Happy New Year 2027 cocktail tissue napkin — front product view"
+    },
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/81sO+ZaDAjL.jpg",
+      "sha256": "49e285cbd26e9532984a861dbfc6a05010dadec5ac7ba969291919219cfec32f",
+      "alt": "Watrmark Pink Disco Ball Happy New Year 2027 cocktail tissue napkin — on a party drinks table"
+    },
+    {
+      "url": "https://watrmark.com/product-images/amazon-gallery/816mHgAb6wL.jpg",
+      "sha256": "bf28affc88f641ee24497a42b8df0222f9973db92b1e8148e25c6e504fcae24d",
+      "alt": "Watrmark Pink Disco Ball Happy New Year 2027 cocktail tissue napkin — on a gold-rimmed plate"
+    }
   ]
 }

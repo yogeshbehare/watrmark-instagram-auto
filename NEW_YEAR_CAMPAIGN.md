@@ -1,6 +1,6 @@
 # Watrmark New Year cocktail tissue campaign
 
-Six unique designs, one post per day, 24–29 December 2026 at 11:00 AM IST. No repeated product posts. Regular content resumes 30 December.
+Six unique designs, one post per day, 24–29 December 2026 at 11:00 AM IST. Each post is a three-photo carousel using its matching existing product listing gallery. No text cards or repeated product posts. Regular content resumes 30 December.
 
 | Date | Design | Amazon |
 |---|---|---|

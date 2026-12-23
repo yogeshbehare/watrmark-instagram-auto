@@ -15,7 +15,7 @@ Maintain a free daily Watrmark feed post or carousel at 11:00 AM Asia/Kolkata. U
 ## Project map
 - `README.md`: setup, behavior, and limitations.
 - `CODEX_DAILY_PROMPT.md`: daily content rules. Its `OWNER/REPO` placeholder means `yogeshbehare/watrmark-instagram-auto`; the existing scheduled task already has the actual repository.
-- `content/YYYY-MM-DD.json`: one post's slides, caption, and up to five hashtags.
+- `content/YYYY-MM-DD.json`: one post's photos OR slides, caption, and up to five hashtags. Six New Year files use three approved listing photos each.
 - `publisher.py`: validates content, renders JPEGs, checks the exact account, reads the token from Actions secrets, and publishes through Meta.
 - `.github/workflows/daily-post.yml`: 11:00 IST scheduled publisher, also supports manual dispatch.
 - `public/` and `state/`: generated public media and run-bound attempt/published markers.
@@ -23,9 +23,11 @@ Maintain a free daily Watrmark feed post or carousel at 11:00 AM Asia/Kolkata. U
 ## Working rules
 - Never put access tokens, app secrets, passwords, encryption keys, authorization codes, or private customer assets in the public repo, issue, PR, logs, or chat. Use repository Actions secrets for runtime credentials. Do not expose the contents of `token.enc` or rotate the encryption key without planning for the stored token.
 - Do not trigger a live publish until the Meta account and secrets are correctly connected. Check for an existing `state/YYYY-MM-DD.attempted.json` and the live account before any retry; a failed run could have posted despite missing the published marker.
-- Keep Watrmark's official logo unchanged if the owner provides it; the current renderer intentionally uses text cards without a logo. Avoid customer names, logos, images, or copyrighted characters without permission.
+- Keep Watrmark's official logo unchanged if the owner provides it; text cards contain no logo; approved product listing photos must remain unchanged. Avoid customer names, logos, images, or copyrighted characters without permission.
 - Use "items" for multi-material capability. Do not invent prices, discounts, quantities, testimonials, or production claims. Captions should put phone, email, and website before at most five hashtags, as the script currently does.
 - Review changes and validate rendering/content locally without calling the live publishing API. Report the exact blocker if Meta authentication or GitHub secret entry requires the owner's action. Never ask the owner to paste secrets into chat.
 
 ## Next task
 Scheduled activation is complete. Check the first scheduled run and report actual publishing success or the exact blocker when asked. Keep the existing daily content automation. A read-only account/token check is distinct from a live posting test; report verification limits honestly.
+
+The owner explicitly requested replacing all six New Year text-card posts with existing product photos and matching Amazon Buy Now links. The photo lists are reviewed and pinned to source checksums. Keep six unique designs on 24–29 December at 11:00 IST; do not add repeats or dispatch an extra post.
