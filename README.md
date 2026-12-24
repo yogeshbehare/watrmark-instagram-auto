@@ -90,3 +90,14 @@ Meta. The publisher does not automatically apply its generated-card flag to
 existing listing photographs; it makes no claim about their original creation.
 Nine offline tests and a separate preparation check of all 18 actual listing
 JPEGs passed. No live posting test or manual dispatch was performed.
+
+
+## First live post and schedule recovery — 24 December 2026
+The first scheduled trigger had not started by approximately 11:14 IST. A single
+manual catch-up run for the approved 24 December content completed successfully.
+The [Mumbai Skyline carousel](https://www.instagram.com/p/DhUfIj9jRVS/) is verified
+live; the matching Amazon URL and both required brand hashtags are present.
+The 11:00 IST target now has 11:15, 11:30 and 11:45 catch-up schedule checks.
+Already-attempted or published days are skipped. Failed attempts require review,
+not automatic reposting. These checkpoints improve trigger redundancy but do
+not guarantee GitHub will execute at an exact time.

@@ -44,3 +44,17 @@ paid promotion or ad spend is authorized by this caption wording requirement.
 
 ## Respectful language — standing owner requirement
 All public captions, hashtags, alt text, on-image wording and video scripts must use clean, respectful, inclusive language. Never use profanity, slurs, insults, sexual innuendo, degrading jokes, stereotypes, or mockery of religious beliefs, traditions, caste, ethnicity, nationality, gender, disability or other identities. Keep content focused on Watrmark products, practical styling and warm celebration. Do not use political or religious controversy as an engagement hook, imply one belief or community is superior, or disparage people or competitors. Mention cultural or religious occasions only with neutral, respectful and factually accurate wording. Review context, double meanings, slang, humour and translations before queueing. If a phrase may reasonably offend or its cultural meaning is uncertain, rewrite it neutrally or omit it; skip and report if the uncertainty cannot be resolved. This review applies alongside the Meta policy rules and mandatory brand hashtags, and is not a guarantee that every audience member will react identically.
+
+
+## Verified publishing recovery — 24 December 2026
+The enabled 11:00 IST cron had produced no run by approximately 11:14 IST.
+After the owner asked why nothing was posted, today's already-approved post
+was dispatched once as recovery following profile and state checks.
+Run 51520343117 succeeded and saved media ID 18150572896504856.
+Live post verified: https://www.instagram.com/p/DhUfIj9jRVS/
+The matching Amazon URL and #watrmark #printyourmark were confirmed in its caption.
+Keep today's attempted and published markers. Do not retry it.
+The daily schedule retains the 11:00 target and adds 11:15, 11:30 and 11:45 IST
+catch-up checks. Those skip any already-attempted day, even a failed attempt;
+they are backup triggers, not blind publishing retries. GitHub timing remains
+best effort. Diagnose future delays from actual run/state evidence.

@@ -1,8 +1,10 @@
 name: Watrmark Instagram daily post
 on:
   schedule:
-    # 11:00 IST. GitHub's scheduled runs can be delayed.
-    - cron: '30 5 * * *'
+    # 11:00 IST target, with 11:15, 11:30 and 11:45 catch-up checks.
+    # Existing attempted/published markers prevent duplicate daily posts.
+    - cron: '30,45 5 * * *'
+    - cron: '0,15 6 * * *'
   workflow_dispatch:
     inputs:
       post_date:
