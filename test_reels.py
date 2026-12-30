@@ -1,38 +1,93 @@
+import json
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch, MagicMock
+from PIL import Image
 import reels as r
 
+class MediaTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.multiple(r, STATE=self.tmp / 'state', VIDEO=self.tmp / 'media'))
+        r.STATE.mkdir()
+        self.enterContext(patch.object(r.ig, 'ROOT', self.tmp))
+        self.enterContext(patch.dict(r.os.environ, GITHUB_RUN_ID='1', GITHUB_RUN_ATTEMPT='1',
+            GITHUB_OUTPUT=str(self.tmp/'out'), POST_DATE='', INSTAGRAM_TOKEN_INITIAL='mock',
+            GITHUB_REPOSITORY='example/repo', GITHUB_SHA_PUBLIC='a'*40))
+        self.enterContext(patch('requests.sessions.Session.request', side_effect=AssertionError('Network disabled')))
+        self.account = self.enterContext(patch.object(r.ig, 'account_id', return_value='123'))
+        self.graph = self.enterContext(patch.object(r.ig, 'graph', side_effect=[{'id':'container'}, {'id':'media'}]))
+        self.enterContext(patch.object(r.ig, 'await_ready'))
 
-class ReelTest(unittest.TestCase):
-    def test_daily(self):
-        with tempfile.TemporaryDirectory() as tmp, patch.multiple(
-                r, STATE=r.Path(tmp), VIDEO=r.Path(tmp)/"video", drive=MagicMock(),
-                videos=MagicMock()), patch.dict(r.os.environ, GITHUB_RUN_ID="1",
-                GITHUB_RUN_ATTEMPT="1", GITHUB_OUTPUT=tmp+"/out", POST_DATE="",
-                INSTAGRAM_TOKEN_INITIAL="mock"), patch.object(r.ig, "account_id", return_value="123"), \
-                patch.object(r.ig, "graph") as graph, patch.object(r.ig, "await_ready"), \
-                patch.object(r.requests, "post") as post:
-            r.videos.return_value = []
-            r.main("prepare")
-            self.assertFalse((r.STATE/"out").exists())
-            client = r.drive.return_value
-            download = client.get.return_value.__enter__.return_value
-            download.status_code = 200
-            download.iter_content.return_value = [b"abc"]
-            r.videos.return_value = [{"id": "one", "size": "3"}]
-            r.main("prepare")
-            self.assertIn("should_post=true\n", (r.STATE/"out").read_text())
-            r.main("prepare")
+    def client(self, data):
+        client = MagicMock()
+        response = client.get.return_value.__enter__.return_value
+        response.status_code = 200
+        response.iter_content.side_effect = lambda *a: iter([data])
+        return client
+
+    def test_empty_queue_skips_entire_day_without_meta(self):
+        with patch.object(r, 'drive'), patch.object(r, 'videos', return_value=[]):
+            r.main('prepare')
+            self.assertTrue((r.STATE/f'{r.ig.post_day()}.skipped.json').exists())
+            with patch.object(r, 'select') as select:
+                r.main('prepare')
+                select.assert_not_called()
+        self.account.assert_not_called()
+        self.graph.assert_not_called()
+
+    def publish_media(self, data, mime):
+        client = self.client(data)
+        item = {'id':'one', 'size':str(len(data)), 'mimeType':mime}
+        with patch.object(r, 'drive', return_value=client), patch.object(r, 'videos', return_value=[item]), patch.object(r.requests, 'post') as post:
+            r.main('prepare')
+            r.main('prepare')
             self.assertEqual(client.get.call_count, 1)
-            with patch.dict(r.os.environ, GITHUB_RUN_ATTEMPT="2"):
-                self.assertRaises(RuntimeError, r.main, "publish")
-            graph.side_effect = [{"id": "123"}, {"id": "456"}]
-            r.main("publish")
-            r.main("publish")
-            self.assertEqual(graph.call_count, 2)
-            self.assertEqual(graph.call_args_list[0].kwargs["data"]["media_type"], "REELS")
-            post.assert_called_once()
+            with patch.dict(r.os.environ, GITHUB_RUN_ATTEMPT='2'):
+                self.assertRaises(RuntimeError, r.main, 'publish')
+            r.main('publish')
+            r.main('publish')
+            self.assertEqual(self.graph.call_count, 2)
             self.assertIsNone(r.select(client))
-            r.videos.return_value = [{"id": "copy", "size": "3"}]
+            with patch.object(r, 'videos', return_value=[dict(item, id='copied-file')]):
+                self.assertIsNone(r.select(client))
+            return post.call_count
+
+    def test_video_preserves_bytes_and_deduplicates_copies(self):
+        self.assertEqual(self.publish_media(b'video-bytes', 'video/quicktime'), 1)
+        self.assertEqual(self.graph.call_args_list[0].kwargs['data']['media_type'], 'REELS')
+
+    def test_png_image_publishes_jpeg_without_text_generation(self):
+        source = self.tmp/'source.png'
+        Image.new('RGBA', (640,800), 'white').save(source)
+        self.assertEqual(self.publish_media(source.read_bytes(), 'image/png'), 0)
+        data = self.graph.call_args_list[0].kwargs['data']
+        self.assertIn('/public/'+r.ig.post_day()+'/drive.jpg', data['image_url'])
+        self.assertNotIn('is_ai_generated', data)
+        self.assertIn('#watrmark', data['caption'])
+
+    def test_existing_legacy_video_attempt_blocks_repeat(self):
+        (r.STATE/'old.attempted.json').write_text(json.dumps({'video_keys':[r.hashlib.sha256(b'one').hexdigest()]}))
+        client = self.client(b'abc')
+        with patch.object(r,'videos',return_value=[{'id':'one','size':'3'}]):
             self.assertIsNone(r.select(client))
+        client.get.assert_not_called()
+
+    def test_recursive_folder_listing_and_global_oldest_order(self):
+        client = MagicMock()
+        def get(url, params, **kwargs):
+            folder = params['q'].split("'")[1]
+            entries = {r.UPLOAD_ROOT:[{'id':'child','mimeType':'application/vnd.google-apps.folder'}],
+                'child':[{'id':'photo','mimeType':'image/png','createdTime':'2026-01-01'}],
+                '1zPSq7-97RymmaPfNFCLT2Ngu-VF2KxXF':[{'id':'video','mimeType':'video/mp4','createdTime':'2026-01-02'}]}
+            response = MagicMock()
+            response.json.return_value = {'files':entries.get(folder,[])}
+            return response
+        client.get.side_effect = get
+        self.assertEqual([i['id'] for i in r.videos(client)], ['photo','video'])
+
+    def test_missing_credentials_fail_without_fallback(self):
+        with patch.dict(r.os.environ, DRIVE_SERVICE_ACCOUNT_JSON=''):
+            self.assertRaisesRegex(RuntimeError, 'DRIVE_SERVICE_ACCOUNT_JSON', r.drive)
+        self.graph.assert_not_called()

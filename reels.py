@@ -5,6 +5,7 @@ import os
 import sys
 import re
 from pathlib import Path
+from PIL import Image, ImageOps
 
 import requests
 import publisher as ig
@@ -12,11 +13,12 @@ import publisher as ig
 STATE = ig.ROOT / "state"
 VIDEO = Path(os.getenv("RUNNER_TEMP", "/tmp")) / "watrmark-reel.mov"
 DRIVE = "https://www.googleapis.com/drive/v3/files"
+UPLOAD_ROOT = "1K4m2Vnq2IhPjQm_U_ihKJ07a3alB8gXL"
 
 
 def drive():
-    if not os.getenv("DRIVE_SERVICE_ACCOUNT_JSON") or not os.getenv("DRIVE_FOLDER_ID"):
-        raise RuntimeError("Configure DRIVE_SERVICE_ACCOUNT_JSON and DRIVE_FOLDER_ID in Actions secrets")
+    if not os.getenv("DRIVE_SERVICE_ACCOUNT_JSON"):
+        raise RuntimeError("Configure DRIVE_SERVICE_ACCOUNT_JSON and share the upload folders with its service account")
     from google.oauth2.service_account import Credentials
     from google.auth.transport.requests import AuthorizedSession
     info = json.loads(os.environ["DRIVE_SERVICE_ACCOUNT_JSON"])
@@ -25,22 +27,33 @@ def drive():
 
 
 def videos(client):
-    folder = os.environ["DRIVE_FOLDER_ID"].strip()
-    if not re.fullmatch("[A-Za-z0-9_-]+", folder):
-        raise ValueError("Invalid Drive folder ID")
-    params = {"q": f"'{folder}' in parents and trashed=false and "
-              "(mimeType='video/mp4' or mimeType='video/quicktime')",
-              "fields": "nextPageToken,files(id,size,sha256Checksum)",
-              "orderBy": "createdTime", "pageSize": 100}
-    while True:
-        response = client.get(DRIVE, params=params, timeout=45)
-        if not response.ok:
-            raise RuntimeError("Cannot list Drive videos")
-        page = response.json()
-        yield from page.get("files", [])
-        if not page.get("nextPageToken"):
-            break
-        params["pageToken"] = page["nextPageToken"]
+    # Known folders remain roots for installations that shared only Videos.
+    folders = [UPLOAD_ROOT, "1zPSq7-97RymmaPfNFCLT2Ngu-VF2KxXF",
+               "1LatD5r1nsreO5vlOdcMILn2ci9B07DEc", "18qNNGsIQLuMQ5mWuWogefNo7JTnsTzSX"]
+    visited, items = set(), {}
+    while folders:
+        folder = folders.pop(0)
+        if folder in visited:
+            continue
+        visited.add(folder)
+        params = {"q": f"'{folder}' in parents and trashed=false",
+                  "fields": "nextPageToken,files(id,size,sha256Checksum,mimeType,createdTime)",
+                  "pageSize": 100}
+        while True:
+            response = client.get(DRIVE, params=params, timeout=45)
+            if not response.ok:
+                raise RuntimeError("Cannot list Drive upload folders; check service-account Viewer access")
+            page = response.json()
+            for item in page.get("files", []):
+                mime = item.get("mimeType")
+                if mime == "application/vnd.google-apps.folder":
+                    folders.append(item["id"])
+                elif mime in ("video/mp4", "video/quicktime", "image/jpeg", "image/png", "image/webp"):
+                    items[item["id"]] = item
+            if not page.get("nextPageToken"):
+                break
+            params["pageToken"] = page["nextPageToken"]
+    yield from sorted(items.values(), key=lambda x: (x.get("createdTime", ""), x["id"]))
 
 
 def select(client):
@@ -49,10 +62,15 @@ def select(client):
         if path.name.endswith((".attempted.json", ".published.json")):
             record = json.loads(path.read_text())
             seen.update(record.get("video_keys", []))
+            seen.update(record.get("media_keys", []))
     for item in videos(client):
         key = hashlib.sha256(item["id"].encode()).hexdigest()
         if key in seen or item.get("sha256Checksum") in seen:
             continue
+        is_image = item.get("mimeType", "").startswith("image/")
+        limit = 30_000_000 if is_image else 1_000_000_000
+        if not 0 < int(item["size"]) <= limit:
+            raise RuntimeError("Uploaded media exceeds supported size; no fallback will be posted")
         digest = hashlib.sha256()
         with client.get(DRIVE + "/" + item["id"], params={"alt": "media"},
                         stream=True, timeout=120) as response:
@@ -62,12 +80,33 @@ def select(client):
                 for chunk in response.iter_content(1024 * 1024):
                     digest.update(chunk)
                     out.write(chunk)
+                    if out.tell() > limit:
+                        raise RuntimeError("Uploaded media exceeds supported size")
         checksum = digest.hexdigest()
         if not VIDEO.stat().st_size or VIDEO.stat().st_size != int(item["size"]) or (
                 item.get("sha256Checksum", checksum) != checksum):
             raise RuntimeError("Drive file changed or incomplete")
         if checksum not in seen:
-            return [key, checksum]
+            return {"media_keys": [key, checksum], "kind": "image" if is_image else "video"}
+
+
+def prepare_image(day):
+    dest = ig.ROOT / "public" / day / "drive.jpg"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with Image.open(VIDEO) as source:
+        if getattr(source, "is_animated", False):
+            raise ValueError("Animated images are unsupported; upload a video instead")
+        image = ImageOps.exif_transpose(source).convert("RGB")
+        width, height = image.size
+        if not 0.8 <= width / height <= 1.91:
+            raise ValueError("Image aspect ratio must be between 4:5 and 1.91:1; crop before uploading")
+        image.thumbnail((1440, 1800))
+        if image.width < 320:
+            raise ValueError("Image must be at least 320 pixels wide")
+        image.save(dest, "JPEG", quality=92, optimize=True)
+    if dest.stat().st_size > 8_000_000:
+        raise ValueError("Image exceeds Instagram JPEG size limit")
+    return hashlib.sha256(dest.read_bytes()).hexdigest()
 
 
 def main(action):
@@ -77,25 +116,31 @@ def main(action):
     STATE.mkdir(exist_ok=True)
     attempt = STATE / f"{day}.attempted.json"
     published = STATE / f"{day}.published.json"
-    if published.exists():
+    skipped = STATE / f"{day}.skipped.json"
+    if published.exists() or skipped.exists():
         return
     if action == "prepare":
         if attempt.exists():
             return
         keys = select(drive())
         if not keys:
-            print("No unused video available. Skipping today.")
+            skipped.write_text(json.dumps(dict(date=day, reason="no_unused_media")))
+            with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                print("skipped=true", file=f)
+            print("No unused image or video available. Skipping today.")
             return
         ig.account_id(ig.access_token())
+        if keys["kind"] == "image":
+            keys["image_sha256"] = prepare_image(day)
         with attempt.open("x") as f:
-            json.dump(dict(date=day, run=ig.run_identity(), video_keys=keys), f)
+            json.dump(dict(date=day, run=ig.run_identity(), **keys), f)
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             print(f"should_post=true\npost_date={day}", file=f)
         return
     if action != "publish":
         raise ValueError("Unknown action")
     marker = json.loads(attempt.read_text())
-    if marker["run"] != ig.run_identity() or marker["video_keys"][1] != hashlib.sha256(
+    if marker["run"] != ig.run_identity() or marker.get("media_keys", marker.get("video_keys"))[1] != hashlib.sha256(
             VIDEO.read_bytes()).hexdigest():
         raise RuntimeError("Run or video mismatch")
     token = ig.access_token()
@@ -103,6 +148,18 @@ def main(action):
     caption = ig.caption({"caption": "Planning a personalised print for your event or business? "
                           "DM Watrmark with your design idea and the item you have in mind.",
                           "hashtags": ["#watrmark", "#printyourmark"]})
+    if marker.get("kind") == "image":
+        image = ig.ROOT / "public" / day / "drive.jpg"
+        if hashlib.sha256(image.read_bytes()).hexdigest() != marker["image_sha256"]:
+            raise RuntimeError("Prepared image changed")
+        url = (f"https://raw.githubusercontent.com/{os.environ['GITHUB_REPOSITORY']}/"
+               f"{os.environ['GITHUB_SHA_PUBLIC']}/public/{day}/drive.jpg")
+        container = ig.graph("POST", f"{account}/media", token,
+                             data={"image_url": url, "caption": caption})["id"]
+        ig.await_ready(container, token)
+        result = ig.graph("POST", f"{account}/media_publish", token, data={"creation_id": container})
+        published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
+        return
     container = ig.graph("POST", f"{account}/media", token, data={
         "media_type": "REELS", "upload_type": "resumable", "share_to_feed": "true",
         "caption": caption})["id"]
@@ -122,3 +179,4 @@ def main(action):
 
 if __name__ == "__main__":
     main(sys.argv[1])
+

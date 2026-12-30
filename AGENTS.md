@@ -1,8 +1,14 @@
-## Active publishing mode from 31 December 2026 (supersedes image instructions below)
+## Active publishing mode: uploaded images and videos only
 
-GitHub Actions runs reels.py at 11 AM IST with existing catch-up checks. Only upload approved, rights-cleared, Instagram-ready MOV or MP4 files directly into the Videos folder. Original bytes including audio go to Meta. One oldest unused file per day, no images or generated fallback. No daily content JSON required. The caption is fixed in reels.py. Never retry an attempted upload without checking Instagram. File IDs and bytes are tracked via hashes from activation onward.
+The owner confirmed on 31 December 2026: use new media added to the Watrmark Instagram Uploads Drive folder and its subfolders. Publish at most one oldest unused file per India day. If there is no unused image or video, save an intentional skipped record and post nothing for the rest of that day. Never generate cards or images or substitute catalogue assets. Do not repost a deleted Instagram post; retain all previous attempt and published records.
 
-Enable Google Drive API in a Google Cloud project. Create a dedicated service account with no project roles and share only the Videos folder with its email as Viewer. Set repository Actions secrets DRIVE_FOLDER_ID (folder ID only) and DRIVE_SERVICE_ACCOUNT_JSON (entire private key JSON). Never commit these values. Keep INSTAGRAM_TOKEN_INITIAL and PUBLISH_ENABLED as configured. Missing credentials stop publishing. No public sharing needed.
+Supported uploads: JPEG, PNG, WebP, MOV and MP4. Images become a single image post; videos become Reels with original audio. Images are converted to RGB JPEG, resized if needed and EXIF removed; no cropping, overlays or generated elements. Crop images yourself to 4:5 through 1.91:1 before uploading. The JPEG is hosted in this public repository for Meta to fetch, so upload only approved public marketing material. Videos are transferred privately to Meta without committing the video. Carousel grouping is not automatic.
+
+The daily GitHub workflow runs reels.py and ignores dated content JSON. It scans the upload root, Videos, Other Products and New Year Cocktail Tissues, including subfolders, in creation-time order. Original Drive IDs and source-byte hashes prevent repeats across folders and copied files. An attempted file is never automatically retried. Invalid media or missing access fails without a fallback. Empty-queue skips are expected, not publishing failures.
+
+Required private access: enable Google Drive API, create a dedicated service account with no project roles, share the Watrmark Instagram Uploads root with that account as Viewer, and save its complete key JSON only in the GitHub Actions secret DRIVE_SERVICE_ACCOUNT_JSON. The folder IDs are configured in reels.py; DRIVE_FOLDER_ID is no longer needed. Preserve INSTAGRAM_TOKEN_INITIAL and PUBLISH_ENABLED. Missing credentials stop publishing; the Drive credential was confirmed absent on 31 December, so activation is blocked until configured. Never paste keys into chat or commit them.
+
+Captions remain clean, truthful, respectful and include #watrmark and #printyourmark. Do not infer product facts or Amazon links from a filename. The current runtime caption is a neutral Watrmark contact caption; product-specific captions require reviewed metadata before future support is added. No paid service is required. GitHub scheduling remains best effort. Historical instructions below do not authorize generated posts or daily content generation.
 
 # Codex handoff: Watrmark daily Instagram publisher
 
@@ -64,3 +70,4 @@ The daily schedule retains the 11:00 target and adds 11:15, 11:30 and 11:45 IST
 catch-up checks. Those skip any already-attempted day, even a failed attempt;
 they are backup triggers, not blind publishing retries. GitHub timing remains
 best effort. Diagnose future delays from actual run/state evidence.
+

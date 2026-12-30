@@ -40,7 +40,7 @@ jobs:
           fi
       - run: pip install -r requirements.txt
       - run: python -B -m unittest -v
-      - name: Select unused Drive Reel
+      - name: Select unused Drive image or video
         id: prepare
         if: steps.config.outputs.ready == 'true'
         env:
@@ -49,14 +49,15 @@ jobs:
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
         run: python reels.py prepare
-      - name: Save Reel attempt marker before publishing
-        if: steps.prepare.outputs.should_post == 'true'
+      - name: Save media attempt or empty-queue record
+        if: steps.prepare.outputs.should_post == 'true' || steps.prepare.outputs.skipped == 'true'
         run: |
           git config user.name 'watrmark-publisher'
           git config user.email 'publisher@users.noreply.github.com'
-          git add state
+          git add state public
           git commit -m "Prepare Instagram post $(date -u +%F)"
           git push
+          echo "GITHUB_SHA_PUBLIC=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Publish to Instagram
         if: steps.prepare.outputs.should_post == 'true'
         env:
@@ -69,3 +70,4 @@ jobs:
           git add state
           git commit -m "Record Instagram post $(date -u +%F)"
           git push
+
