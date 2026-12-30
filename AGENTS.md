@@ -1,3 +1,9 @@
+## Active publishing mode from 31 December 2026 (supersedes image instructions below)
+
+GitHub Actions runs reels.py at 11 AM IST with existing catch-up checks. Only upload approved, rights-cleared, Instagram-ready MOV or MP4 files directly into the Videos folder. Original bytes including audio go to Meta. One oldest unused file per day, no images or generated fallback. No daily content JSON required. The caption is fixed in reels.py. Never retry an attempted upload without checking Instagram. File IDs and bytes are tracked via hashes from activation onward.
+
+Enable Google Drive API in a Google Cloud project. Create a dedicated service account with no project roles and share only the Videos folder with its email as Viewer. Set repository Actions secrets DRIVE_FOLDER_ID (folder ID only) and DRIVE_SERVICE_ACCOUNT_JSON (entire private key JSON). Never commit these values. Keep INSTAGRAM_TOKEN_INITIAL and PUBLISH_ENABLED as configured. Missing credentials stop publishing. No public sharing needed.
+
 # Codex handoff: Watrmark daily Instagram publisher
 
 ## Goal
