@@ -91,3 +91,21 @@ class MediaTest(unittest.TestCase):
         with patch.dict(r.os.environ, DRIVE_SERVICE_ACCOUNT_JSON=''):
             self.assertRaisesRegex(RuntimeError, 'DRIVE_SERVICE_ACCOUNT_JSON', r.drive)
         self.graph.assert_not_called()
+
+    def test_check_mode_never_creates_media_or_state(self):
+        client = MagicMock()
+        client.get.return_value.status_code = 200
+        client.get.return_value.json.return_value = {'capabilities':{'canEdit':False,'canAddChildren':False}}
+        with patch.object(r,'drive',return_value=client), patch.object(r,'videos',return_value=[]), patch.object(r,'select',return_value=None):
+            r.main('check')
+        self.account.assert_called_once()
+        self.graph.assert_not_called()
+        self.assertEqual(list(r.STATE.iterdir()), [])
+
+    def test_check_rejects_edit_access(self):
+        client = MagicMock()
+        client.get.return_value.status_code = 200
+        client.get.return_value.json.return_value = {'capabilities':{'canEdit':True}}
+        with patch.object(r,'drive',return_value=client):
+            self.assertRaisesRegex(RuntimeError,'Viewer only',r.main,'check')
+        self.graph.assert_not_called()

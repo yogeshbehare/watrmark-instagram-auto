@@ -110,6 +110,22 @@ def prepare_image(day):
 
 
 def main(action):
+    if action == "check":
+        client = drive()
+        response = client.get(DRIVE + "/" + UPLOAD_ROOT,
+                              params={"fields": "capabilities(canEdit,canAddChildren)"}, timeout=45)
+        if response.status_code != 200:
+            raise RuntimeError("Upload root is not readable")
+        capabilities = response.json().get("capabilities", {})
+        if capabilities.get("canEdit") or capabilities.get("canAddChildren"):
+            raise RuntimeError("Drive access must be Viewer only")
+        items = list(videos(client))
+        selected = select(client)
+        ig.account_id(ig.access_token())
+        print("Read-only Drive and exact Instagram account checks passed.")
+        print(f"Supported files: {len(items)}; unused media available: {bool(selected)}")
+        print("No attempt recorded and no Instagram media created.")
+        return
     day = ig.post_day()
     if day != ig.datetime.now(ig.INDIA).date().isoformat():
         raise ValueError("Only today's Reel can be published")
