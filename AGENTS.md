@@ -1,3 +1,6 @@
+## Facebook sharing preference — 31 December 2026
+The owner requests sharing the Instagram post to the linked Watrmarkprintyourmark Facebook Page, not uploading a separate Facebook post. Do not add or enable a separate Facebook publisher or request Page publishing tokens for that approach. The current GitHub Instagram API publisher remains unchanged. Accounts Centre sharing settings returned a page-unavailable error during review; native auto-sharing was not enabled or verified. Do not promise native Facebook auto-sharing for API-published Instagram posts.
+
 ## Active publishing mode: uploaded images and videos only
 
 The owner confirmed on 31 December 2026: use new media added to the Watrmark Instagram Uploads Drive folder and its subfolders. Publish at most one oldest unused file per India day. If there is no unused image or video, save an intentional skipped record and post nothing for the rest of that day. Never generate cards or images or substitute catalogue assets. Do not repost a deleted Instagram post; retain all previous attempt and published records.
