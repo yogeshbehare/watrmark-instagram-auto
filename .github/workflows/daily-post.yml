@@ -34,6 +34,8 @@ jobs:
         env:
           INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
         run: python reels.py check
   post:
     if: github.ref_name == github.event.repository.default_branch && inputs.check_only != true
@@ -67,6 +69,8 @@ jobs:
           POST_DATE: ${{ inputs.post_date }}
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
+          YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
         run: python reels.py prepare
       - name: Save media attempt or empty-queue record
         if: steps.prepare.outputs.should_post == 'true' || steps.prepare.outputs.skipped == 'true'
@@ -82,11 +86,13 @@ jobs:
         env:
           INSTAGRAM_TOKEN_INITIAL: ${{ secrets.INSTAGRAM_TOKEN_INITIAL }}
           POST_DATE: ${{ steps.prepare.outputs.post_date }}
+          YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
         run: python reels.py publish
       - name: Record published media
-        if: steps.prepare.outputs.should_post == 'true'
+        if: always() && steps.prepare.outputs.should_post == 'true'
         run: |
           git add state
-          git commit -m "Record Instagram post $(date -u +%F)"
+          git diff --cached --quiet || git commit -m "Record publishing outcome $(date -u +%F)"
           git push
 

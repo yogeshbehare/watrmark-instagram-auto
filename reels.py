@@ -9,6 +9,7 @@ from PIL import Image, ImageOps
 
 import requests
 import publisher as ig
+import youtube_publisher as yt
 
 STATE = ig.ROOT / "state"
 VIDEO = Path(os.getenv("RUNNER_TEMP", "/tmp")) / "watrmark-reel.mov"
@@ -122,7 +123,9 @@ def main(action):
         items = list(videos(client))
         selected = select(client)
         ig.account_id(ig.access_token())
+        yt.check(force=bool(os.getenv("YOUTUBE_OAUTH_JSON")))
         print("Read-only Drive and exact Instagram account checks passed.")
+        print(f"YouTube enabled and checked: {yt.enabled()}")
         print(f"Supported files: {len(items)}; unused media available: {bool(selected)}")
         print("No attempt recorded and no Instagram media created.")
         return
@@ -146,6 +149,9 @@ def main(action):
             print("No unused image or video available. Skipping today.")
             return
         ig.account_id(ig.access_token())
+        keys["youtube_required"] = keys["kind"] == "video" and yt.enabled()
+        if keys["youtube_required"]:
+            yt.check()
         if keys["kind"] == "image":
             keys["image_sha256"] = prepare_image(day)
         with attempt.open("x") as f:
@@ -191,6 +197,7 @@ def main(action):
     ig.await_ready(container, token)
     result = ig.graph("POST", f"{account}/media_publish", token, data={"creation_id": container})
     published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
+    yt.publish(day, marker, VIDEO, caption, STATE)
 
 
 if __name__ == "__main__":

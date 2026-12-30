@@ -1,3 +1,10 @@
+## Direct YouTube uploads — prepared, pending authorization
+The owner rejected Windsor and requested the same free GitHub arrangement for YouTube. Use only direct YouTube Data API uploads from this workflow. Channel: https://www.youtube.com/@Watrmark_Printyourmark, verified public channel ID UCDc0U60EufTWvs8EdpM1XAg. Owner confirmed general audience, not specifically made for children. No Windsor dependency or connection is authorized.
+
+When YOUTUBE_ENABLED=true, the same Drive video is uploaded to YouTube after successful Instagram publication in the same scheduled run. Images and empty-queue days do not upload to YouTube. Platform processing prevents a guarantee of simultaneous public appearance. OAuth scopes are youtube.upload and youtube.readonly, with the authorized-user JSON stored only in Actions secret YOUTUBE_OAUTH_JSON. The channel is pinned and checked before upload. No live YouTube upload is authorized as a setup test. Use check_only=true for read-only preflight before enabling the flag. Do not enable until authorization and cloud check succeed.
+
+YouTube attempted/submitted/published records prevent blind retries. Preserve them even if processing fails or public visibility is blocked. The workflow saves all outcome markers even if publishing raises an error. A submitted video ID is not confirmed public publishing. Never clear markers or retry an ambiguous upload without checking Studio. Generic factual metadata uses the existing Watrmark caption and a dated custom-printing title; do not invent product-specific claims or Amazon links. Keep original video bytes and audio, without adding music.
+
 ## Active publishing mode: uploaded images and videos only
 
 The owner confirmed on 31 December 2026: use new media added to the Watrmark Instagram Uploads Drive folder and its subfolders. Publish at most one oldest unused file per India day. If there is no unused image or video, save an intentional skipped record and post nothing for the rest of that day. Never generate cards or images or substitute catalogue assets. Do not repost a deleted Instagram post; retain all previous attempt and published records.
