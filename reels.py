@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import re
+from urllib.parse import urlsplit
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -57,9 +58,9 @@ def videos(client):
     yield from sorted(items.values(), key=lambda x: (x.get("createdTime", ""), x["id"]))
 
 
-def select(client):
+def select(client, include_seen=False):
     seen = set()
-    for path in STATE.glob("*.json"):
+    for path in ([] if include_seen else STATE.glob("*.json")):
         if path.name.endswith((".attempted.json", ".published.json")):
             record = json.loads(path.read_text())
             seen.update(record.get("video_keys", []))
@@ -110,7 +111,56 @@ def prepare_image(day):
     return hashlib.sha256(dest.read_bytes()).hexdigest()
 
 
+def upload_reel(account, token, caption):
+    result = ig.graph("POST", f"{account}/media", token, data={
+        "media_type": "REELS", "upload_type": "resumable", "caption": caption})
+    container = str(result["id"])
+    uri = result.get("uri")
+    if uri:
+        target = urlsplit(uri)
+        if (target.scheme != "https" or target.netloc != "rupload.facebook.com"
+                or not target.path.startswith("/ig-api-upload/") or target.query or target.fragment):
+            raise RuntimeError("Unexpected Instagram upload destination")
+    else:
+        uri = f"https://rupload.facebook.com/ig-api-upload/{ig.API.rsplit('/',1)[1]}/{container}"
+    print(f"Unpublished Instagram container: {container}")
+    try:
+        with VIDEO.open("rb") as data:
+            response = requests.post(uri, data=data, headers={
+                "Authorization": f"OAuth {token}", "offset": "0",
+                "file_size": str(VIDEO.stat().st_size),
+                "Content-Type": "application/octet-stream"}, timeout=600, allow_redirects=False)
+        try:
+            payload = response.json()
+        except ValueError:
+            payload = {}
+        if not response.ok or payload.get("success") is not True:
+            info = payload.get("debug_info", {})
+            error = payload.get("error", {})
+            # Only bounded machine identifiers may reach logs; never echo raw responses.
+            detail = []
+            for key, value in (("type", info.get("type", error.get("type"))),
+                               ("code", error.get("code")), ("subcode", error.get("error_subcode"))):
+                value = str(value or "")
+                if re.fullmatch(r"[A-Za-z0-9_]{1,64}", value):
+                    detail.append(f"{key}={value}")
+            raise RuntimeError(f"Reel upload failed: HTTP {response.status_code}; " + "; ".join(detail))
+    except requests.RequestException:
+        raise RuntimeError("Reel upload connection failed; no publish request was sent") from None
+    return container
+
+
 def main(action):
+    if action == "upload-check":
+        selected = select(drive(), include_seen=True)
+        if not selected or selected["kind"] != "video":
+            raise RuntimeError("No uploaded video available for diagnostic")
+        token = ig.access_token()
+        account = ig.account_id(token)
+        container = upload_reel(account, token, "Watrmark upload diagnostic")
+        ig.await_ready(container, token)
+        print("Video upload and processing passed. No media_publish request was made.")
+        return
     if action == "check":
         client = drive()
         response = client.get(DRIVE + "/" + UPLOAD_ROOT,
@@ -182,18 +232,7 @@ def main(action):
         result = ig.graph("POST", f"{account}/media_publish", token, data={"creation_id": container})
         published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
         return
-    container = ig.graph("POST", f"{account}/media", token, data={
-        "media_type": "REELS", "upload_type": "resumable", "share_to_feed": "true",
-        "caption": caption})["id"]
-    version = ig.API.rsplit("/", 1)[1]
-    with VIDEO.open("rb") as data:
-        upload = requests.post(f"https://rupload.facebook.com/ig-api-upload/{version}/{container}",
-                               data=data, headers={"Authorization": f"OAuth {token}",
-                               "offset": "0", "file_size": str(VIDEO.stat().st_size),
-                               "Content-Type": "application/octet-stream"},
-                               timeout=600, allow_redirects=False)
-    if not upload.ok or not upload.json().get("success"):
-        raise RuntimeError("Reel upload failed")
+    container = upload_reel(account, token, caption)
     ig.await_ready(container, token)
     result = ig.graph("POST", f"{account}/media_publish", token, data={"creation_id": container})
     published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))

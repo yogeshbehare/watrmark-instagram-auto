@@ -41,6 +41,7 @@ class MediaTest(unittest.TestCase):
         client = self.client(data)
         item = {'id':'one', 'size':str(len(data)), 'mimeType':mime}
         with patch.object(r, 'drive', return_value=client), patch.object(r, 'videos', return_value=[item]), patch.object(r.requests, 'post') as post:
+            post.return_value.json.return_value = {'success':True}
             r.main('prepare')
             r.main('prepare')
             self.assertEqual(client.get.call_count, 1)
@@ -109,3 +110,27 @@ class MediaTest(unittest.TestCase):
         with patch.object(r,'drive',return_value=client):
             self.assertRaisesRegex(RuntimeError,'Viewer only',r.main,'check')
         self.graph.assert_not_called()
+
+    def test_upload_failure_reports_only_safe_machine_details(self):
+        r.VIDEO.write_bytes(b'abc')
+        response = MagicMock(status_code=400,ok=False)
+        response.json.return_value = {'debug_info':{'type':'ProcessingFailed','message':'secret-placeholder'}}
+        self.graph.side_effect = [{'id':'123','uri':'https://rupload.facebook.com/ig-api-upload/v27.0/123'}]
+        with patch.object(r.requests,'post',return_value=response):
+            with self.assertRaises(RuntimeError) as result:
+                r.upload_reel('account','secret-placeholder','caption')
+        self.assertIn('HTTP 400',str(result.exception))
+        self.assertIn('ProcessingFailed',str(result.exception))
+        self.assertNotIn('secret-placeholder',str(result.exception))
+
+    def test_upload_never_sends_token_to_unexpected_host(self):
+        self.graph.side_effect = [{'id':'123','uri':'https://example.com/ig-api-upload/123'}]
+        with patch.object(r.requests,'post') as post:
+            self.assertRaisesRegex(RuntimeError,'Unexpected',r.upload_reel,'account','token','caption')
+        post.assert_not_called()
+
+    def test_upload_diagnostic_never_publishes_or_records_attempt(self):
+        with patch.object(r,'drive'),patch.object(r,'select',return_value={'kind':'video'}),patch.object(r,'upload_reel',return_value='container'):
+            r.main('upload-check')
+        self.graph.assert_not_called()
+        self.assertEqual(list(r.STATE.iterdir()),[])
