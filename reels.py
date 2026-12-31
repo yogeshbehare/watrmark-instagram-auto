@@ -195,6 +195,30 @@ def main(action):
         print("Read-only Drive and exact Instagram account checks passed.")
         print(f"YouTube enabled and checked: {yt.enabled()}")
         print(f"Supported files: {len(items)}; unused media available: {bool(selected)}")
+        day = ig.post_day()
+        posted = STATE / f'{day}.published.json'
+        if posted.exists():
+            marker = json.loads(posted.read_text())
+            if marker.get('metadata_sha256'):
+                metadata = media_metadata.for_source(marker['media_keys'][1])
+                expected = ig.caption(metadata)
+                token = ig.access_token()
+                result = ig.graph('GET',marker['media_id'],token,
+                    params={'fields':'caption,permalink'})
+                if result.get('caption') != expected:
+                    raise RuntimeError('Published Instagram caption differs from reviewed wording')
+                print('Published Instagram caption and brand hashtags verified:',result.get('permalink'))
+                if marker.get('youtube_required'):
+                    yt_record = json.loads((STATE/f'{day}.youtube-published.json').read_text())
+                    client = yt.check()
+                    actual = client.videos().list(part='snippet,status',id=yt_record['video_id']).execute()['items'][0]
+                    if (actual['snippet'].get('title') != metadata['title']
+                            or actual['snippet'].get('description') != expected
+                            or actual['status'].get('privacyStatus') != 'public'
+                            or actual['status'].get('uploadStatus') != 'processed'
+                            or actual['status'].get('selfDeclaredMadeForKids') is not False):
+                        raise RuntimeError('Published YouTube metadata, audience or visibility differs from approved settings')
+                    print('Public YouTube title, description, hashtags and general audience verified:',yt_record['url'])
         print("No attempt recorded and no Instagram media created.")
         return
     day = ig.post_day()
