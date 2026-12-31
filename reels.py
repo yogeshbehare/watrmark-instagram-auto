@@ -154,6 +154,18 @@ def upload_reel(account, token, caption, source=None):
 
 
 def main(action):
+    if action == 'inspect':
+        container = os.environ['INSPECT_CONTAINER']
+        if not re.fullmatch(r'[0-9]{10,25}', container):
+            raise ValueError('Invalid container identifier')
+        token = ig.access_token()
+        ig.account_id(token)
+        result = ig.graph('GET', container, token, params={'fields':'status_code,status'})
+        for field in ('status_code', 'status'):
+            value = str(result.get(field, '')).replace(token, '[redacted]')
+            value = re.sub(r'https?://\S+', '[URL removed]', value)
+            print(field + ':', value[:1000])
+        return
     if action == "upload-check":
         selected = select(drive(), include_seen=True)
         if not selected or selected["kind"] != "video":
