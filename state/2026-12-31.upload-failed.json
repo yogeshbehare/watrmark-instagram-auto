@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-31",
+  "run": "52972723053:1",
+  "phase": "upload",
+  "media_publish_called": false,
+  "media_keys": [
+    "3c07ad798d646f4f7e0787c215903c05fb8f9f540e1a1c061ed8076a98821f69",
+    "b8768450036bd673d8eceef82ea967164f93fcc16913156756e5025eee2a8ec5"
+  ],
+  "evidence": "Run 52972723053, job 164012376100: reels.py raised Reel upload failed at the transfer check before await_ready and media_publish. No published marker exists. Diagnostic 52975066762 subsequently uploaded and processed the same Drive video without publishing."
+}

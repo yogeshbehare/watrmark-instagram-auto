@@ -7,6 +7,10 @@ on:
     - cron: '0,15 6 * * *'
   workflow_dispatch:
     inputs:
+      recover_upload:
+        description: 'Recover a verified pre-publication upload failure after checking no post exists today'
+        type: boolean
+        default: false
       upload_check:
         description: 'Upload and process one unpublished Instagram video; never publish'
         type: boolean
@@ -82,7 +86,7 @@ jobs:
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
           YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
           YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
-        run: python reels.py prepare
+        run: python reels.py ${{ inputs.recover_upload && 'recover-prepare' || 'prepare' }}
       - name: Save media attempt or empty-queue record
         if: steps.prepare.outputs.should_post == 'true' || steps.prepare.outputs.skipped == 'true'
         run: |
@@ -99,7 +103,7 @@ jobs:
           POST_DATE: ${{ steps.prepare.outputs.post_date }}
           YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
           YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
-        run: python reels.py publish
+        run: python reels.py ${{ inputs.recover_upload && 'recover-publish' || 'publish' }}
       - name: Record published media
         if: always() && steps.prepare.outputs.should_post == 'true'
         run: |

@@ -134,3 +134,34 @@ class MediaTest(unittest.TestCase):
             r.main('upload-check')
         self.graph.assert_not_called()
         self.assertEqual(list(r.STATE.iterdir()),[])
+
+    def recovery_files(self):
+        day=r.ig.post_day()
+        original={'run':'failed:1','media_keys':['id','source'],'kind':'video'}
+        (r.STATE/f'{day}.attempted.json').write_text(json.dumps(original))
+        (r.STATE/f'{day}.upload-failed.json').write_text(json.dumps(dict(
+            original,phase='upload',media_publish_called=False)))
+        return day,original
+
+    def test_recovery_preserves_original_attempt_and_requires_zero_posts(self):
+        day,original=self.recovery_files()
+        self.graph.side_effect=[{'data':[]}]
+        with patch.object(r,'drive'),patch.object(r,'select',return_value={k:v for k,v in original.items() if k!='run'}):
+            r.main('recover-prepare')
+        self.assertEqual(json.loads((r.STATE/f'{day}.attempted.json').read_text()),original)
+        recovery=json.loads((r.STATE/f'{day}.recovery.attempted.json').read_text())
+        self.assertEqual(recovery['recovery_of'],'failed:1')
+        self.assertEqual(recovery['run'],'1:1')
+
+    def test_recovery_blocks_when_instagram_already_has_today_post(self):
+        self.recovery_files()
+        self.graph.side_effect=[{'data':[{'id':'existing','timestamp':r.ig.datetime.now(r.ig.INDIA).isoformat()}]}]
+        with patch.object(r,'drive'),patch.object(r,'select') as select:
+            self.assertRaisesRegex(RuntimeError,'already has a post',r.main,'recover-prepare')
+            select.assert_not_called()
+
+    def test_ambiguous_failure_blocks_recovery(self):
+        day,original=self.recovery_files()
+        (r.STATE/f'{day}.upload-failed.json').write_text(json.dumps(dict(original,
+            phase='publish',media_publish_called=True)))
+        self.assertRaisesRegex(RuntimeError,'recovery blocked',r.main,'recover-prepare')

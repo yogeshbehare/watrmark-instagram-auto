@@ -183,15 +183,36 @@ def main(action):
     if day != ig.datetime.now(ig.INDIA).date().isoformat():
         raise ValueError("Only today's Reel can be published")
     STATE.mkdir(exist_ok=True)
-    attempt = STATE / f"{day}.attempted.json"
+    recovery = action in ("recover-prepare", "recover-publish")
+    attempt = STATE / f"{day}{'.recovery' if recovery else ''}.attempted.json"
     published = STATE / f"{day}.published.json"
     skipped = STATE / f"{day}.skipped.json"
     if published.exists() or skipped.exists():
         return
-    if action == "prepare":
+    if action in ("prepare", "recover-prepare"):
         if attempt.exists():
             return
-        keys = select(drive())
+        if recovery:
+            original = json.loads((STATE / f"{day}.attempted.json").read_text())
+            proof = json.loads((STATE / f"{day}.upload-failed.json").read_text())
+            if (proof.get("run") != original.get("run") or proof.get("media_publish_called") is not False
+                    or proof.get("phase") != "upload" or proof.get("media_keys") != original.get("media_keys")):
+                raise RuntimeError("No verified pre-publication upload failure; recovery blocked")
+            token = ig.access_token()
+            account = ig.account_id(token)
+            recent = ig.graph("GET", f"{account}/media", token, params={"fields":"id,timestamp", "limit":100}).get("data")
+            if not isinstance(recent, list):
+                raise RuntimeError("Cannot verify today's Instagram publications")
+            for item in recent:
+                timestamp = ig.datetime.fromisoformat(item["timestamp"].replace("Z", "+00:00"))
+                if timestamp.astimezone(ig.INDIA).date().isoformat() == day:
+                    raise RuntimeError("Instagram already has a post today; recovery blocked")
+            keys = select(drive(), include_seen=True)
+            if not keys or keys.get("media_keys") != original.get("media_keys") or keys.get("kind") != "video":
+                raise RuntimeError("Recovery source does not match the failed video")
+            keys["recovery_of"] = original["run"]
+        else:
+            keys = select(drive())
         if not keys:
             skipped.write_text(json.dumps(dict(date=day, reason="no_unused_media")))
             with open(os.environ["GITHUB_OUTPUT"], "a") as f:
@@ -209,7 +230,7 @@ def main(action):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             print(f"should_post=true\npost_date={day}", file=f)
         return
-    if action != "publish":
+    if action not in ("publish", "recover-publish"):
         raise ValueError("Unknown action")
     marker = json.loads(attempt.read_text())
     if marker["run"] != ig.run_identity() or marker.get("media_keys", marker.get("video_keys"))[1] != hashlib.sha256(
@@ -232,7 +253,13 @@ def main(action):
         result = ig.graph("POST", f"{account}/media_publish", token, data={"creation_id": container})
         published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
         return
-    container = upload_reel(account, token, caption)
+    try:
+        container = upload_reel(account, token, caption)
+    except RuntimeError:
+        (STATE / f"{day}.upload-failed.json").write_text(json.dumps(dict(
+            date=day, run=marker["run"], phase="upload", media_publish_called=False,
+            media_keys=marker["media_keys"]),indent=2))
+        raise
     ig.await_ready(container, token)
     result = ig.graph("POST", f"{account}/media_publish", token, data={"creation_id": container})
     published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
