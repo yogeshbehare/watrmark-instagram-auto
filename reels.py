@@ -11,9 +11,11 @@ from PIL import Image, ImageOps
 import requests
 import publisher as ig
 import youtube_publisher as yt
+import video_format
 
 STATE = ig.ROOT / "state"
 VIDEO = Path(os.getenv("RUNNER_TEMP", "/tmp")) / "watrmark-reel.mov"
+MP4 = Path(os.getenv("RUNNER_TEMP", "/tmp")) / "watrmark-publish.mp4"
 DRIVE = "https://www.googleapis.com/drive/v3/files"
 UPLOAD_ROOT = "1K4m2Vnq2IhPjQm_U_ihKJ07a3alB8gXL"
 
@@ -111,7 +113,8 @@ def prepare_image(day):
     return hashlib.sha256(dest.read_bytes()).hexdigest()
 
 
-def upload_reel(account, token, caption):
+def upload_reel(account, token, caption, source=None):
+    source = source or VIDEO
     result = ig.graph("POST", f"{account}/media", token, data={
         "media_type": "REELS", "upload_type": "resumable", "caption": caption})
     container = str(result["id"])
@@ -125,10 +128,10 @@ def upload_reel(account, token, caption):
         uri = f"https://rupload.facebook.com/ig-api-upload/{ig.API.rsplit('/',1)[1]}/{container}"
     print(f"Unpublished Instagram container: {container}")
     try:
-        with VIDEO.open("rb") as data:
+        with source.open("rb") as data:
             response = requests.post(uri, data=data, headers={
                 "Authorization": f"OAuth {token}", "offset": "0",
-                "file_size": str(VIDEO.stat().st_size),
+                "file_size": str(source.stat().st_size),
                 "Content-Type": "application/octet-stream"}, timeout=600, allow_redirects=False)
         try:
             payload = response.json()
@@ -157,7 +160,8 @@ def main(action):
             raise RuntimeError("No uploaded video available for diagnostic")
         token = ig.access_token()
         account = ig.account_id(token)
-        container = upload_reel(account, token, "Watrmark upload diagnostic")
+        print("Video conversion:", video_format.prepare(VIDEO, MP4))
+        container = upload_reel(account, token, "Watrmark upload diagnostic", MP4)
         ig.await_ready(container, token)
         print("Video upload and processing passed. No media_publish request was made.")
         return
@@ -183,21 +187,30 @@ def main(action):
     if day != ig.datetime.now(ig.INDIA).date().isoformat():
         raise ValueError("Only today's Reel can be published")
     STATE.mkdir(exist_ok=True)
-    recovery = action in ("recover-prepare", "recover-publish")
-    attempt = STATE / f"{day}{'.recovery' if recovery else ''}.attempted.json"
+    conversion_recovery = action in ("convert-prepare", "convert-publish")
+    recovery = conversion_recovery or action in ("recover-prepare", "recover-publish")
+    suffix = '.conversion' if conversion_recovery else '.recovery' if recovery else ''
+    attempt = STATE / f"{day}{suffix}.attempted.json"
     published = STATE / f"{day}.published.json"
     skipped = STATE / f"{day}.skipped.json"
     if published.exists() or skipped.exists():
         return
-    if action in ("prepare", "recover-prepare"):
+    if action in ("prepare", "recover-prepare", "convert-prepare"):
         if attempt.exists():
             return
         if recovery:
             original = json.loads((STATE / f"{day}.attempted.json").read_text())
+            failed = original
+            prior_recovery = STATE / f"{day}.recovery.attempted.json"
+            if conversion_recovery and prior_recovery.exists():
+                failed = json.loads(prior_recovery.read_text())
             proof = json.loads((STATE / f"{day}.upload-failed.json").read_text())
-            if (proof.get("run") != original.get("run") or proof.get("media_publish_called") is not False
+            if (proof.get("run") != failed.get("run") or proof.get("media_publish_called") is not False
                     or proof.get("phase") != "upload" or proof.get("media_keys") != original.get("media_keys")):
                 raise RuntimeError("No verified pre-publication upload failure; recovery blocked")
+            if failed.get('media_keys') != original.get('media_keys') or any(
+                    STATE.glob(f'{day}.youtube-*.json')):
+                raise RuntimeError('Source mismatch or YouTube already attempted; recovery blocked')
             token = ig.access_token()
             account = ig.account_id(token)
             recent = ig.graph("GET", f"{account}/media", token, params={"fields":"id,timestamp", "limit":100}).get("data")
@@ -210,7 +223,7 @@ def main(action):
             keys = select(drive(), include_seen=True)
             if not keys or keys.get("media_keys") != original.get("media_keys") or keys.get("kind") != "video":
                 raise RuntimeError("Recovery source does not match the failed video")
-            keys["recovery_of"] = original["run"]
+            keys["recovery_of"] = failed["run"]
         else:
             keys = select(drive())
         if not keys:
@@ -225,17 +238,24 @@ def main(action):
             yt.check()
         if keys["kind"] == "image":
             keys["image_sha256"] = prepare_image(day)
+        else:
+            keys.update(video_format.prepare(VIDEO, MP4))
+            print('Validated converted MP4:', {k: keys[k] for k in
+                  ('video_format', 'duration_seconds', 'width', 'height', 'has_audio')})
         with attempt.open("x") as f:
             json.dump(dict(date=day, run=ig.run_identity(), **keys), f)
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             print(f"should_post=true\npost_date={day}", file=f)
         return
-    if action not in ("publish", "recover-publish"):
+    if action not in ("publish", "recover-publish", "convert-publish"):
         raise ValueError("Unknown action")
     marker = json.loads(attempt.read_text())
     if marker["run"] != ig.run_identity() or marker.get("media_keys", marker.get("video_keys"))[1] != hashlib.sha256(
             VIDEO.read_bytes()).hexdigest():
         raise RuntimeError("Run or video mismatch")
+    video = MP4 if marker.get('video_sha256') else VIDEO
+    if marker.get('video_sha256') and hashlib.sha256(video.read_bytes()).hexdigest() != marker['video_sha256']:
+        raise RuntimeError('Prepared MP4 changed; no publishing attempted')
     token = ig.access_token()
     account = ig.account_id(token)
     caption = ig.caption({"caption": "Planning a personalised print for your event or business? "
@@ -254,7 +274,7 @@ def main(action):
         published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
         return
     try:
-        container = upload_reel(account, token, caption)
+        container = upload_reel(account, token, caption, video)
     except RuntimeError:
         (STATE / f"{day}.upload-failed.json").write_text(json.dumps(dict(
             date=day, run=marker["run"], phase="upload", media_publish_called=False,
@@ -263,7 +283,13 @@ def main(action):
     ig.await_ready(container, token)
     result = ig.graph("POST", f"{account}/media_publish", token, data={"creation_id": container})
     published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
-    yt.publish(day, marker, VIDEO, caption, STATE)
+    try:
+        details = ig.graph('GET', result['id'], token, params={'fields': 'permalink'})
+        published.write_text(json.dumps(dict(marker, media_id=result['id'],
+            permalink=details.get('permalink')), indent=2))
+    except RuntimeError:
+        print('Instagram published; permalink lookup unavailable. Published marker retained.')
+    yt.publish(day, marker, video, caption, STATE)
 
 
 if __name__ == "__main__":

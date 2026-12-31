@@ -53,12 +53,12 @@ def publish(day, marker, source, caption, state):
         return
     if attempt.exists():
         raise RuntimeError('YouTube already attempted; inspect Studio before retrying')
-    if hashlib.sha256(source.read_bytes()).hexdigest() != marker['media_keys'][1]:
+    if hashlib.sha256(source.read_bytes()).hexdigest() != marker.get('video_sha256', marker['media_keys'][1]):
         raise RuntimeError('YouTube source bytes changed')
     client = check()
     from googleapiclient.http import MediaFileUpload
     record = dict(date=day,run=ig.run_identity(),channel_id=CHANNEL_ID,
-                  media_keys=marker['media_keys'])
+                  media_keys=marker['media_keys'], video_sha256=marker.get('video_sha256', marker['media_keys'][1]))
     with attempt.open('x') as out:
         json.dump(record,out)
     try:
@@ -67,7 +67,7 @@ def publish(day, marker, source, caption, state):
                        'description':caption, 'tags':['watrmark','printyourmark'],
                        'categoryId':'26'},
             'status':{'privacyStatus':'public','selfDeclaredMadeForKids':False}},
-            media_body=MediaFileUpload(str(source),mimetype='application/octet-stream',
+            media_body=MediaFileUpload(str(source),mimetype='video/mp4' if source.suffix == '.mp4' else 'application/octet-stream',
                                       chunksize=8*1024*1024,resumable=True))
         result = None
         while result is None:

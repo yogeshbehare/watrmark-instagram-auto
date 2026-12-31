@@ -56,3 +56,11 @@ class YouTubeTests(unittest.TestCase):
             y.publish('2026-12-31',self.marker,self.source,'caption',self.root)
         self.assertNotIn('secret-placeholder',str(result.exception))
         self.assertTrue((self.root/'2026-12-31.youtube-attempted.json').exists())
+
+    def test_converted_bytes_are_pinned_separately_from_source_deduplication(self):
+        self.marker['video_sha256']=hashlib.sha256(self.source.read_bytes()).hexdigest()
+        self.marker['media_keys'][1]='original-drive-source-hash'
+        y.publish('2026-12-31',self.marker,self.source,'caption',self.root)
+        record=json.loads((self.root/'2026-12-31.youtube-published.json').read_text())
+        self.assertEqual(record['media_keys'][1],'original-drive-source-hash')
+        self.assertEqual(record['video_sha256'],self.marker['video_sha256'])

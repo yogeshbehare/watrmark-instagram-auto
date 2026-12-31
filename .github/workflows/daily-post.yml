@@ -7,6 +7,10 @@ on:
     - cron: '0,15 6 * * *'
   workflow_dispatch:
     inputs:
+      convert_recovery:
+        description: 'Owner-authorized converted-video recovery after verified transfer failure; never automatic'
+        type: boolean
+        default: false
       recover_upload:
         description: 'Recover a verified pre-publication upload failure after checking no post exists today'
         type: boolean
@@ -36,6 +40,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: pip install -r requirements.txt
       - run: python -B -m unittest -v
       - name: Verify private Drive and Instagram access without publishing
@@ -74,6 +79,7 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "Token missing or publishing switch is off; no publishing attempted."
           fi
+      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: pip install -r requirements.txt
       - run: python -B -m unittest -v
       - name: Select unused Drive image or video
@@ -86,7 +92,7 @@ jobs:
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
           YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
           YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
-        run: python reels.py ${{ inputs.recover_upload && 'recover-prepare' || 'prepare' }}
+        run: python reels.py ${{ inputs.convert_recovery && 'convert-prepare' || inputs.recover_upload && 'recover-prepare' || 'prepare' }}
       - name: Save media attempt or empty-queue record
         if: steps.prepare.outputs.should_post == 'true' || steps.prepare.outputs.skipped == 'true'
         run: |
@@ -103,7 +109,7 @@ jobs:
           POST_DATE: ${{ steps.prepare.outputs.post_date }}
           YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
           YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
-        run: python reels.py ${{ inputs.recover_upload && 'recover-publish' || 'publish' }}
+        run: python reels.py ${{ inputs.convert_recovery && 'convert-publish' || inputs.recover_upload && 'recover-publish' || 'publish' }}
       - name: Record published media
         if: always() && steps.prepare.outputs.should_post == 'true'
         run: |
