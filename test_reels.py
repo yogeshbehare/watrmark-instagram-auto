@@ -25,6 +25,8 @@ class MediaTest(unittest.TestCase):
                         video_format='mp4-h264-aac-v1',duration_seconds=3.2,
                         width=720,height=1280,has_audio=True)
         self.convert = self.enterContext(patch.object(r.video_format,'prepare',side_effect=convert))
+        self.host = self.enterContext(patch.object(r.video_host,'temporary_url'))
+        self.host.return_value.__enter__.return_value='https://temporary.example/video.mp4'
 
     def client(self, data):
         client = MagicMock()
@@ -62,8 +64,9 @@ class MediaTest(unittest.TestCase):
             return post.call_count
 
     def test_video_converts_once_and_deduplicates_original_copies(self):
-        self.assertEqual(self.publish_media(b'video-bytes', 'video/quicktime'), 1)
+        self.assertEqual(self.publish_media(b'video-bytes', 'video/quicktime'), 0)
         self.assertEqual(self.graph.call_args_list[0].kwargs['data']['media_type'], 'REELS')
+        self.assertEqual(self.graph.call_args_list[0].kwargs['data']['video_url'],'https://temporary.example/video.mp4')
         self.convert.assert_called_once()
         self.assertEqual(r.VIDEO.read_bytes(),b'video-bytes')
         marker=json.loads((r.STATE/f'{r.ig.post_day()}.published.json').read_text())
@@ -208,3 +211,15 @@ class MediaTest(unittest.TestCase):
             self.convert.side_effect=RuntimeError('Conversion failed')
             self.assertRaisesRegex(RuntimeError,'Conversion failed',r.main,'prepare')
         self.assertEqual(list(r.STATE.iterdir()),[])
+
+    def test_url_recovery_requires_latest_conversion_failure(self):
+        day,original=self.recovery_files()
+        converted=dict(original,run='converted:1')
+        (r.STATE/f'{day}.conversion.attempted.json').write_text(json.dumps(converted))
+        with self.assertRaisesRegex(RuntimeError,'recovery blocked'):
+            r.main('url-prepare')
+        (r.STATE/f'{day}.upload-failed.json').write_text(json.dumps(dict(converted,phase='upload',media_publish_called=False)))
+        self.graph.side_effect=[{'data':[]}]
+        with patch.object(r,'drive'),patch.object(r,'select',return_value=dict(media_keys=original['media_keys'],kind='video')):
+            r.main('url-prepare')
+        self.assertEqual(json.loads((r.STATE/f'{day}.url-recovery.attempted.json').read_text())['recovery_of'],'converted:1')

@@ -7,6 +7,10 @@ on:
     - cron: '0,15 6 * * *'
   workflow_dispatch:
     inputs:
+      url_recovery:
+        description: 'Recover a verified pre-publication transfer failure using a temporary video URL'
+        type: boolean
+        default: false
       inspect_container:
         description: 'Read-only status lookup for one Instagram container ID; never publish'
         required: false
@@ -89,6 +93,11 @@ jobs:
             echo "Token missing or publishing switch is off; no publishing attempted."
           fi
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - name: Install verified official temporary video tunnel
+        run: |
+          curl --fail --location --silent --show-error https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64 -o "$RUNNER_TEMP/cloudflared"
+          echo "758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2  $RUNNER_TEMP/cloudflared" | sha256sum --check
+          sudo install -m 755 "$RUNNER_TEMP/cloudflared" /usr/local/bin/cloudflared
       - run: pip install -r requirements.txt
       - run: python -B -m unittest -v
       - name: Select unused Drive image or video
@@ -101,7 +110,7 @@ jobs:
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
           YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
           YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
-        run: python reels.py ${{ inputs.convert_recovery && 'convert-prepare' || inputs.recover_upload && 'recover-prepare' || 'prepare' }}
+        run: python reels.py ${{ inputs.url_recovery && 'url-prepare' || inputs.convert_recovery && 'convert-prepare' || inputs.recover_upload && 'recover-prepare' || 'prepare' }}
       - name: Save media attempt or empty-queue record
         if: steps.prepare.outputs.should_post == 'true' || steps.prepare.outputs.skipped == 'true'
         run: |
@@ -118,7 +127,7 @@ jobs:
           POST_DATE: ${{ steps.prepare.outputs.post_date }}
           YOUTUBE_ENABLED: ${{ vars.YOUTUBE_ENABLED }}
           YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
-        run: python reels.py ${{ inputs.convert_recovery && 'convert-publish' || inputs.recover_upload && 'recover-publish' || 'publish' }}
+        run: python reels.py ${{ inputs.url_recovery && 'url-publish' || inputs.convert_recovery && 'convert-publish' || inputs.recover_upload && 'recover-publish' || 'publish' }}
       - name: Record published media
         if: always() && steps.prepare.outputs.should_post == 'true'
         run: |

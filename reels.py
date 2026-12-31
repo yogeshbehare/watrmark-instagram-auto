@@ -12,6 +12,8 @@ import requests
 import publisher as ig
 import youtube_publisher as yt
 import video_format
+import video_host
+import media_metadata
 
 STATE = ig.ROOT / "state"
 VIDEO = Path(os.getenv("RUNNER_TEMP", "/tmp")) / "watrmark-reel.mov"
@@ -199,15 +201,16 @@ def main(action):
     if day != ig.datetime.now(ig.INDIA).date().isoformat():
         raise ValueError("Only today's Reel can be published")
     STATE.mkdir(exist_ok=True)
-    conversion_recovery = action in ("convert-prepare", "convert-publish")
+    url_recovery = action in ('url-prepare','url-publish')
+    conversion_recovery = url_recovery or action in ("convert-prepare", "convert-publish")
     recovery = conversion_recovery or action in ("recover-prepare", "recover-publish")
-    suffix = '.conversion' if conversion_recovery else '.recovery' if recovery else ''
+    suffix = '.url-recovery' if url_recovery else '.conversion' if conversion_recovery else '.recovery' if recovery else ''
     attempt = STATE / f"{day}{suffix}.attempted.json"
     published = STATE / f"{day}.published.json"
     skipped = STATE / f"{day}.skipped.json"
     if published.exists() or skipped.exists():
         return
-    if action in ("prepare", "recover-prepare", "convert-prepare"):
+    if action in ("prepare", "recover-prepare", "convert-prepare", 'url-prepare'):
         if attempt.exists():
             return
         if recovery:
@@ -216,6 +219,9 @@ def main(action):
             prior_recovery = STATE / f"{day}.recovery.attempted.json"
             if conversion_recovery and prior_recovery.exists():
                 failed = json.loads(prior_recovery.read_text())
+            prior_conversion = STATE / f'{day}.conversion.attempted.json'
+            if url_recovery and prior_conversion.exists():
+                failed = json.loads(prior_conversion.read_text())
             proof = json.loads((STATE / f"{day}.upload-failed.json").read_text())
             if (proof.get("run") != failed.get("run") or proof.get("media_publish_called") is not False
                     or proof.get("phase") != "upload" or proof.get("media_keys") != original.get("media_keys")):
@@ -254,12 +260,15 @@ def main(action):
             keys.update(video_format.prepare(VIDEO, MP4))
             print('Validated converted MP4:', {k: keys[k] for k in
                   ('video_format', 'duration_seconds', 'width', 'height', 'has_audio')})
+        metadata = media_metadata.for_source(keys['media_keys'][1])
+        keys['metadata_sha256'] = metadata['metadata_sha256']
+        keys['youtube_title'] = metadata['title']
         with attempt.open("x") as f:
             json.dump(dict(date=day, run=ig.run_identity(), **keys), f)
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             print(f"should_post=true\npost_date={day}", file=f)
         return
-    if action not in ("publish", "recover-publish", "convert-publish"):
+    if action not in ("publish", "recover-publish", "convert-publish", 'url-publish'):
         raise ValueError("Unknown action")
     marker = json.loads(attempt.read_text())
     if marker["run"] != ig.run_identity() or marker.get("media_keys", marker.get("video_keys"))[1] != hashlib.sha256(
@@ -270,9 +279,10 @@ def main(action):
         raise RuntimeError('Prepared MP4 changed; no publishing attempted')
     token = ig.access_token()
     account = ig.account_id(token)
-    caption = ig.caption({"caption": "Planning a personalised print for your event or business? "
-                          "DM Watrmark with your design idea and the item you have in mind.",
-                          "hashtags": ["#watrmark", "#printyourmark"]})
+    metadata = media_metadata.for_source(marker['media_keys'][1])
+    if marker.get('metadata_sha256') and metadata['metadata_sha256'] != marker['metadata_sha256']:
+        raise RuntimeError('Reviewed metadata changed after preparation')
+    caption = ig.caption(metadata)
     if marker.get("kind") == "image":
         image = ig.ROOT / "public" / day / "drive.jpg"
         if hashlib.sha256(image.read_bytes()).hexdigest() != marker["image_sha256"]:
@@ -286,13 +296,17 @@ def main(action):
         published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
         return
     try:
-        container = upload_reel(account, token, caption, video)
+        with video_host.temporary_url(video) as url:
+            container = ig.graph('POST',f'{account}/media',token,data={
+                'media_type':'REELS','video_url':url,'caption':caption,
+                'thumb_offset':min(5000,int(marker.get('duration_seconds',3)*1000/3))})['id']
+            print('Instagram asynchronous video container:',container)
+            ig.await_ready(container, token)
     except RuntimeError:
         (STATE / f"{day}.upload-failed.json").write_text(json.dumps(dict(
             date=day, run=marker["run"], phase="upload", media_publish_called=False,
             media_keys=marker["media_keys"]),indent=2))
         raise
-    ig.await_ready(container, token)
     result = ig.graph("POST", f"{account}/media_publish", token, data={"creation_id": container})
     published.write_text(json.dumps(dict(marker, media_id=result["id"]), indent=2))
     try:
